@@ -10,7 +10,7 @@ CodeUsage 是一款轻量、原生的 macOS 菜单栏应用，用一个面板集
 
 项目主页：<https://github.com/van-fe/code-usage>
 
-> CodeUsage 是非官方第三方工具，与 OpenAI、Cursor、Anthropic、AWS、Kiro 或 Qoder 没有隶属或背书关系。各名称与标识归其权利人所有。
+> CodeUsage 是非官方第三方工具，与 OpenAI、Cursor、Anthropic、AWS、Kiro、Qoder、Cognition 或 DeepSeek 没有隶属或背书关系。各名称与标识归其权利人所有。
 
 ## 应用截图
 
@@ -53,6 +53,10 @@ CodeUsage 是一款轻量、原生的 macOS 菜单栏应用，用一个面板集
 | Claude Code | 当前 Claude 账号共用的 5 小时与 7 天订阅额度 | 安装并登录 Claude Code CLI |
 | Kiro | 月度套餐 Credits，以及登录方式支持且接口返回的已购 Add-on | 安装并登录 Kiro IDE 或 Kiro CLI |
 | Qoder | 套餐 Credits、接口返回的 Add-on 与组织共享 Credits | 安装并登录 Qoder IDE 或 Qoder CLI；仅安装 IDE 时需保持 IDE 运行 |
+| Devin Desktop | 接口返回的日／周额度、额外消费余额、ACU、美元用量或旧版 Credits | 安装并登录 Devin 桌面端 |
+| DeepSeek Harness | 账号模式下的充值与赠金钱包；API Key 模式下的可用、赠金与充值余额 | 安装 DeepSeek Harness，并在客户端登录或配置 DeepSeek API Key |
+
+自动识别已安装的客户端，读取各客户端当前配置的账号。先在客户端完成登录，再刷新 CodeUsage，无需在 CodeUsage 中另外填写 API Key。
 
 只会显示本机已检测到的工具。安装或登录状态发生变化后，可点击面板右上角的刷新按钮重新检测。
 
@@ -67,6 +71,7 @@ CodeUsage 是一款轻量、原生的 macOS 菜单栏应用，用一个面板集
 | Claude Code Team / Enterprise | 当前成员的 5 小时与 7 天额度 | 普通 OAuth 登录态下不显示组织消费 | 组织按量消费、团队总预算 |
 | Kiro Enterprise | 当前成员的月度套餐 Credits | 当前个人接口未提供可靠的组织消费 | 企业超额消费及管理员侧配额 |
 | Qoder 团队 / 企业 | 套餐 Credits；接口返回 `addOnQuota` 时显示 Add-on | 接口返回时显示组织共享 Credits | 不把共享 Credits 换算成美元或推断管理员账单 |
+| Devin Teams / Enterprise | 接口返回的日／周额度、ACU、美元用量或旧版 Credits | 接口返回时显示共享额外消费余额 | 不从套餐名称推算管理员账单或团队预算 |
 
 ## 用量口径
 
@@ -96,6 +101,14 @@ CodeUsage 按服务端实际返回的窗口显示 5 小时、7 天、月度等�
 安装了 Qoder CLI 时，CodeUsage 会优先通过 CLI 读取套餐 Credits、接口返回的 Add-on 与组织共享 Credits，不要求 Qoder IDE 保持运行；CLI 不可用时再尝试 Qoder IDE 本机服务。收到 `addOnQuota` 就显示 Add-on，不另行核验账号是否属于个人购买型。额外额度以 Credits 计量，不换算成美元，也不会从普通用户登录态推断管理员 OpenAPI 数据。
 
 Qoder 用量接口的 `expiresAt` 表示当前套餐 Credits 的到期/清零边界，因此界面显示“到期”，不会把它无条件描述为下一次重置；续费后的新周期额度由 Qoder 服务端另行发放。
+
+### Devin Desktop
+
+以只读方式读取客户端 SQLite 数据库中的当前登录态，再向客户端自身的官方服务查询额度。覆盖 Free、Pro、Max、Teams、Enterprise 的返回格式：日／周额度（遵循隐藏窗口标志）、个人或共享的额外消费余额、ACU 用量／上限、美元用量／上限及旧版 Prompt／Flow／加购 Credits。协议内 Credits 除以 100，额外消费微美元除以 1,000,000；无限额不推算百分比，加购 Credits 不标注月度重置。ACU、美元用量可与日／周额度同时显示；未返回用量时明确提示，不假设为零。当前仅 Pro 使用真实账号验证，其他计费模型使用响应样例测试覆盖。参见[官方套餐与用量说明](https://docs.devin.ai/desktop/accounts/usage)。桌面协议仍沿用 Windsurf 标识。
+
+### DeepSeek Harness
+
+读取 `~/.dsh/.credentials.yaml`（设置 `DSH_HOME` 时使用该目录）。优先使用已保存的开放平台账号授权，其次使用 `refs.DEEPSEEK_API_KEY`，与 Harness 的账号模式保持一致。账号授权模式显示充值及赠金钱包；API Key 模式通过[官方余额接口](https://api-docs.deepseek.com/zh-cn/api/get-user-balance/)显示可用余额、赠金和充值余额。读取前校验文件所有者及仅所有者可读写权限；不支持的 YAML 格式会明确报错，不猜测凭据。
 
 ## 订阅模拟模式
 
@@ -137,6 +150,11 @@ CodeUsage 只在本机读取现有登录状态，并向各工具自己的用量�
 - **Claude Code**：读取 Claude Code 已保存的 OAuth 登录态。刷新令牌只用于内存中的会话续期，不写回磁盘。
 - **Kiro**：读取 Kiro IDE 或 CLI 的本机登录记录。受支持的社交登录过期时，会使用已有 refresh token 续期，并把新凭证保存回 Kiro 原有的凭证文件或 CLI 数据库；不读取设备注册密钥或浏览器 Cookie。
 - **Qoder**：优先调用已登录的 Qoder CLI 的本机用量控制接口；CLI 不可用时，才通过所有者和权限校验后的 `.info.json` 与 Unix Socket 调用 Qoder IDE 的 JSON-RPC。认证由 Qoder 处理，CodeUsage 不读取、解密或保存 Qoder token。
+
+- **Devin Desktop**：只读客户端本机 SQLite 数据库中的登录态，向固定的官方用量接口查询；桌面协议仍沿用 Windsurf 标识。
+- **DeepSeek Harness**：读取 `~/.dsh/.credentials.yaml`（或 `$DSH_HOME/.credentials.yaml`），优先使用开放平台账号授权，其次使用 `refs.DEEPSEEK_API_KEY`；读取前校验文件所有者与仅所有者可访问权限。
+
+凭据保留在客户端原有存储中，不写入日志，只发送到固定的官方接口，并拒绝重定向。小组件和 iOS 只接收显示数据；没有总额度的余额在菜单栏显示实际金额，不推算剩余百分比。
 
 CodeUsage 没有自建后端，也不包含遥测。系统小组件只读取本机 App Group 快照，其中仅包含工具名称、套餐名称、用量指标、百分比、金额/数量、旧数据状态与刷新时间。iCloud 同步默认关闭；用户主动开启后，只把工具名称、套餐名称、用量指标、百分比、金额/数量和刷新时间写入用户自己的 CloudKit 私有数据库。访问令牌、刷新令牌、Cookie、本机数据库、文件路径、原始命令输出和服务端原始响应均不会进入这两种快照。Cursor 与 Kiro 的部分客户端协议不是公开稳定 API；字段变化时，应用会尽量保留其它可用指标并显示明确错误。
 
@@ -234,12 +252,3 @@ CodeUsage 只展示当前登录态能够可靠读取的数据。若服务端没�
 CodeUsage 采用[专有源码可见许可证](LICENSE)，不是开源软件。
 
 允许用户免费下载、安装和使用由作者发布的官方未修改版本。未经作者书面授权，不得修改、二次开发、重新打包、再分发、销售或商业化，也不得将官方或修改后的版本上架任何应用商店、软件市场、包仓库或下载平台。第三方材料仍分别适用 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 中列明的许可条款。
-
-### Devin 和 DeepSeek Harness
-
-自动识别已安装的客户端，读取各客户端当前配置的账号。先在客户端完成登录，再刷新 CodeUsage，无需在 CodeUsage 中另外填写 API Key。
-
-- **Devin 桌面端**：以只读方式读取客户端 SQLite 数据库中的当前登录态，再向客户端自身的官方服务查询额度。覆盖 Free、Pro、Max、Teams、Enterprise 的返回格式：日／周额度（遵循隐藏窗口标志）、个人或共享的额外消费余额、ACU 用量／上限、美元用量／上限及旧版 Prompt／Flow／加购 Credits。协议内 Credits 除以 100，额外消费微美元除以 1,000,000；无限额不推算百分比，加购 Credits 不标注月度重置。ACU、美元用量可与日／周额度同时显示；未返回用量时明确提示，不假设为零。当前仅 Pro 使用真实账号验证，其他计费模型使用响应样例测试覆盖。参见[官方套餐与用量说明](https://docs.devin.ai/desktop/accounts/usage)。桌面协议仍沿用 Windsurf 标识。
-- **DeepSeek Harness**：读取 `~/.dsh/.credentials.yaml`（设置 `DSH_HOME` 时使用该目录）。优先使用已保存的开放平台账号授权，其次使用 `refs.DEEPSEEK_API_KEY`，与 Harness 的账号模式保持一致。账号授权模式显示充值及赠金钱包；API Key 模式通过[官方余额接口](https://api-docs.deepseek.com/zh-cn/api/get-user-balance/)显示可用余额、赠金和充值余额。读取前校验文件所有者及仅所有者可读写权限；不支持的 YAML 格式会明确报错，不猜测凭据。
-
-凭据保留在客户端原有存储中，不写入日志，只发送到固定的官方接口，并拒绝重定向。小组件和 iOS 只接收显示数据；没有总额度的余额在菜单栏显示实际金额，不推算剩余百分比。

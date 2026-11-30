@@ -10,7 +10,7 @@ CodeUsage is a lightweight, native macOS menu bar app that brings Codex, Cursor,
 
 Project homepage: <https://github.com/van-fe/code-usage>
 
-> CodeUsage is an unofficial third-party tool and is not affiliated with or endorsed by OpenAI, Cursor, Anthropic, AWS, Kiro, or Qoder. All names and marks belong to their respective owners.
+> CodeUsage is an unofficial third-party tool and is not affiliated with or endorsed by OpenAI, Cursor, Anthropic, AWS, Kiro, Qoder, Cognition, or DeepSeek. All names and marks belong to their respective owners.
 
 ## Screenshots
 
@@ -52,6 +52,10 @@ The screenshots below use illustrative usage figures and spending amounts.
 | Claude Code | The current Claude account's shared 5-hour and 7-day subscription quotas | Install and sign in to Claude Code CLI |
 | Kiro | Monthly plan Credits and purchased Add-ons when supported by the sign-in method and returned by the API | Install and sign in to Kiro IDE or Kiro CLI |
 | Qoder | Plan Credits, Add-ons returned by the API, and shared organization Credits | Install and sign in to Qoder IDE or Qoder CLI; keep the IDE running if only the IDE is installed |
+| Devin Desktop | Daily/weekly quotas, extra-usage balances, ACU, dollar usage, or legacy Credits returned by the service | Install and sign in to Devin Desktop |
+| DeepSeek Harness | Recharge and bonus wallets in account mode; available, granted, and topped-up balances in API-key mode | Install DeepSeek Harness and sign in or configure a DeepSeek API key in the client |
+
+CodeUsage detects these installed clients and reads the account already configured in each one. Sign in through the client, then refresh CodeUsage. No separate CodeUsage API-key configuration is needed.
 
 Only tools detected on the current Mac are shown. After installing a tool or changing its sign-in state, click the refresh button in the upper-right corner of the panel to detect it again.
 
@@ -66,6 +70,7 @@ The table describes what a signed-in member can see. Each item still depends on 
 | Claude Code Team / Enterprise | Current member's 5-hour and 7-day quotas | Organization spending is unavailable through standard OAuth credentials | Organization on-demand spending or team budget |
 | Kiro Enterprise | Current member's monthly plan Credits | No reliable organization spending in the current personal API | Enterprise overage or administrator quotas |
 | Qoder Team / Enterprise | Plan Credits; Add-ons when the API returns `addOnQuota` | Shared organization Credits when returned | US-dollar spending from shared Credits or administrator billing |
+| Devin Teams / Enterprise | Daily/weekly quotas, ACU, dollar usage, or legacy Credits returned by the service | Shared extra-usage balance when returned | Administrator billing or team budgets from the plan name |
 
 ## Usage Semantics
 
@@ -95,6 +100,14 @@ CodeUsage shows the current account's monthly plan Credits. Purchased Add-ons ap
 When Qoder CLI is installed, CodeUsage uses it first to read plan Credits, Add-ons returned by the API, and shared organization Credits without requiring Qoder IDE to remain open. If the CLI is unavailable, CodeUsage falls back to the local Qoder IDE service. An `addOnQuota` response is displayed without a separate check that the account uses individual purchasing. Extra quota is measured in Credits, not converted to US dollars, and administrator OpenAPI data is never inferred from a standard user session.
 
 The `expiresAt` value from Qoder's usage API is the expiration or clearing boundary for the current plan Credits, so the interface labels it as “Expires” rather than always describing it as the next reset. Credits for a renewed period are issued separately by Qoder's server.
+
+### Devin Desktop
+
+CodeUsage reads the current login from the client’s local SQLite database in read-only mode, then queries its first-party usage service. Supports Free, Pro, Max, Teams, and Enterprise response formats: daily/weekly quotas (respecting hidden windows), shared or individual extra-usage balances, ACU usage/limits, dollar usage/limits, and legacy Prompt/Flow/add-on Credits. Credit protocol values are divided by 100; extra-usage microdollars by 1,000,000. Unlimited allowances are labeled without a fabricated percentage, add-on Credits carry no monthly reset, and missing usage is explained without a fake zero. ACU and dollar metrics can appear alongside quotas. Only Pro has been verified with a live account; other billing models are covered by response fixtures. See [Devin plans and usage](https://docs.devin.ai/desktop/accounts/usage). The desktop protocol still uses Windsurf identifiers.
+
+### DeepSeek Harness
+
+CodeUsage reads `~/.dsh/.credentials.yaml` (or `$DSH_HOME/.credentials.yaml`). A stored Platform account grant takes precedence over `refs.DEEPSEEK_API_KEY`, matching the Harness account mode. Account mode shows recharge and bonus wallets; API-key mode shows available, granted, and topped-up balances through [DeepSeek’s balance API](https://api-docs.deepseek.com/api/get-user-balance/). File ownership and owner-only permissions are checked before reading credentials. Unsupported YAML formats produce an error instead of guessing a credential.
 
 ## Subscription Simulation Mode
 
@@ -136,6 +149,11 @@ CodeUsage reads existing sign-in states locally and sends requests only to each 
 - **Claude Code**: reads the OAuth sign-in state saved by Claude Code. Refresh tokens are used only for in-memory session renewal and are never written back to disk.
 - **Kiro**: reads local sign-in records from Kiro IDE or CLI. When a supported social sign-in expires, it uses the existing refresh token and saves the renewed credential back to Kiro's original credential file or CLI database. It does not read device registration keys or browser cookies.
 - **Qoder**: first calls the local usage control interface of the signed-in Qoder CLI. If the CLI is unavailable, it uses the owner- and permission-validated `.info.json` and Unix socket to call the Qoder IDE JSON-RPC service. Qoder handles authentication; CodeUsage does not read, decrypt, or save Qoder tokens.
+
+- **Devin Desktop**: reads the client’s local SQLite sign-in state in read-only mode and queries its fixed first-party usage endpoint; the desktop protocol retains Windsurf identifiers.
+- **DeepSeek Harness**: reads `~/.dsh/.credentials.yaml` (or `$DSH_HOME/.credentials.yaml`), preferring a Platform account grant over `refs.DEEPSEEK_API_KEY`; validates file ownership and owner-only permissions before reading.
+
+Credentials stay in the clients’ existing stores, are never logged, and are sent only to fixed first-party endpoints without following redirects. Widgets and iOS receive only derived display data. The menu bar shows actual balance amounts when no total allowance exists, and does not infer a remaining percentage.
 
 CodeUsage has no self-hosted backend and contains no telemetry. Widgets receive only a local App Group snapshot containing provider names, plan names, usage metrics, percentages, amounts or counts, stale state, and refresh time. iCloud sync is off by default. When explicitly enabled, it writes only provider names, plan names, usage metrics, percentages, amounts or counts, and refresh timestamps to the user's private CloudKit database. Access tokens, refresh tokens, cookies, local databases, file paths, raw command output, and raw server responses are excluded from both snapshot models. Some Cursor and Kiro client protocols are not stable public APIs; if fields change, the app preserves other available metrics where possible and displays a clear error.
 
@@ -233,12 +251,3 @@ Tool names and monochrome marks are used only to identify the corresponding serv
 CodeUsage is distributed under a [proprietary source-available license](LICENSE), not an open-source license.
 
 Users may download, install, and use official unmodified builds published by the author free of charge. Without the author's written permission, you may not modify, create derivative works, repackage, redistribute, sell, commercialize, or publish official or modified builds to any app store, software marketplace, package repository, or download platform. Third-party materials remain subject to the separate terms listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-
-### Devin and DeepSeek Harness
-
-CodeUsage detects these installed clients and reads the account already configured in each one. Sign in through the client, then refresh CodeUsage. No separate CodeUsage API-key configuration is needed.
-
-- **Devin Desktop**: reads the current login from the client’s local SQLite database in read-only mode, then queries its first-party usage service. Supports Free, Pro, Max, Teams, and Enterprise response formats: daily/weekly quotas (respecting hidden windows), shared or individual extra-usage balances, ACU usage/limits, dollar usage/limits, and legacy Prompt/Flow/add-on Credits. Credit protocol values are divided by 100; extra-usage microdollars by 1,000,000. Unlimited allowances are labeled without a fabricated percentage, add-on Credits carry no monthly reset, and missing usage is explained without a fake zero. ACU and dollar metrics can appear alongside quotas. Only Pro has been verified with a live account; other billing models are covered by response fixtures. See [Devin plans and usage](https://docs.devin.ai/desktop/accounts/usage). The desktop protocol still uses Windsurf identifiers.
-- **DeepSeek Harness**: reads `~/.dsh/.credentials.yaml` (or `$DSH_HOME/.credentials.yaml`). A stored Platform account grant takes precedence over `refs.DEEPSEEK_API_KEY`, matching the Harness account mode. Account mode shows recharge and bonus wallets; API-key mode shows available, granted, and topped-up balances through [DeepSeek’s balance API](https://api-docs.deepseek.com/api/get-user-balance/). File ownership and owner-only permissions are checked before reading credentials. Unsupported YAML formats produce an error instead of guessing a credential.
-
-Credentials stay in the clients’ existing stores, are never logged, and are sent only to fixed first-party endpoints without following redirects. Widgets and iOS receive only derived display data. The menu bar shows actual balance amounts when no total allowance exists, and does not infer a remaining percentage.
