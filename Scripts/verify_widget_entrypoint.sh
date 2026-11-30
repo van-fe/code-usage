@@ -9,12 +9,13 @@ fi
 
 WIDGET_ARCH_LIST=("${(@s: :)$(/usr/bin/lipo -archs "$WIDGET_BINARY")}")
 for WIDGET_ARCH in "${WIDGET_ARCH_LIST[@]}"; do
+  # Drain otool output: an early awk exit can fail the producer under pipefail.
   ENTRY_OFFSET=$(/usr/bin/otool -arch "$WIDGET_ARCH" -l "$WIDGET_BINARY" | \
-    /usr/bin/awk '/cmd LC_MAIN/ { getline; getline; print $2; exit }')
+    /usr/bin/awk '!found && /cmd LC_MAIN/ { getline; getline; value = $2; found = 1 } END { print value }')
   TEXT_VM_ADDRESS=$(/usr/bin/otool -arch "$WIDGET_ARCH" -l "$WIDGET_BINARY" | \
-    /usr/bin/awk '/segname __TEXT/ { getline; print $2; exit }')
+    /usr/bin/awk '!found && /segname __TEXT/ { getline; value = $2; found = 1 } END { print value }')
   EXTENSION_MAIN_STUB=$(/usr/bin/otool -arch "$WIDGET_ARCH" -Iv "$WIDGET_BINARY" | \
-    /usr/bin/awk '$NF == "_NSExtensionMain" { print $1; exit }')
+    /usr/bin/awk '!found && $NF == "_NSExtensionMain" { value = $1; found = 1 } END { print value }')
 
   if [[ -z "$ENTRY_OFFSET" || -z "$TEXT_VM_ADDRESS" || \
         -z "$EXTENSION_MAIN_STUB" ]]; then
