@@ -18,6 +18,18 @@
 * Store all manually added API keys in one Keychain item, cache vault access once per app session, and safely migrate legacy per-account items.
 * Simplify interface copy, shorten authorization messages, and remove defensive explanations from the English and Chinese documentation.
 
+## [0.15.0](https://github.com/van-fe/code-usage/compare/v0.14.0...v0.15.0) (2026-12-01)
+
+
+### Features
+
+* add configurable API accounts and shared Keychain storage ([509c10d](https://github.com/van-fe/code-usage/commit/509c10dfc937715e23084ffd6b4b03f53319a7fa))
+
+
+### Bug Fixes
+
+* drain otool output during widget entry point verification ([1edbbc2](https://github.com/van-fe/code-usage/commit/1edbbc28fb68516dc1caeb5b9bfa83994f502063))
+
 ## [0.14.0](https://github.com/van-fe/code-usage/compare/v0.13.3...v0.14.0) (2026-11-23)
 
 
