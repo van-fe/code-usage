@@ -54,10 +54,10 @@ struct CloudUsageSnapshot: Codable, Equatable, Sendable {
     let metrics: [CloudUsageMetric]
     let fetchedAt: Date
 
-    init(snapshot: ProviderSnapshot) {
+    init(snapshot: ProviderSnapshot, providerID: String? = nil, name: String? = nil) {
         schemaVersion = Self.schemaVersion
-        provider = snapshot.provider.rawValue
-        planName = snapshot.planName
+        provider = providerID ?? snapshot.provider.rawValue
+        planName = name ?? snapshot.planName
         subscriptionCategory = snapshot.subscriptionCategory.rawValue
         metrics = snapshot.metrics.map(CloudUsageMetric.init)
         fetchedAt = snapshot.fetchedAt

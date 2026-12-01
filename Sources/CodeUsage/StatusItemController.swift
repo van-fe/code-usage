@@ -33,6 +33,7 @@ final class CodeUsageAppDelegate: NSObject, NSApplicationDelegate {
         panel.animationBehavior = .none
         return panel
     }()
+    private var apiAccountWindow: APIAccountWindowController?
     private var statusItem: NSStatusItem?
     private var storeCancellable: AnyCancellable?
     private var localizationCancellable: AnyCancellable?
@@ -41,6 +42,7 @@ final class CodeUsageAppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApplication.shared.setActivationPolicy(.accessory)
+        configureEditingMenu()
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem = item
@@ -56,7 +58,8 @@ final class CodeUsageAppDelegate: NSObject, NSApplicationDelegate {
                 store: store,
                 launchAtLogin: launchAtLogin,
                 appUpdates: appUpdates,
-                localization: localization
+                localization: localization,
+                editAPIAccount: { [weak self] account in self?.openAPIAccountEditor(account) }
             )
         )
         panel.onCancel = { [weak self] in
@@ -102,6 +105,30 @@ final class CodeUsageAppDelegate: NSObject, NSApplicationDelegate {
         stopDismissMonitoring()
     }
 
+    /// AppKit text fields resolve Command shortcuts through the main menu even
+    /// in an accessory app without a Dock icon.
+    private func configureEditingMenu() {
+        let menu = NSMenu()
+        let appItem = NSMenuItem()
+        let appMenu = NSMenu()
+        appMenu.addItem(withTitle: L10n.text("退出 CodeUsage"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appItem.submenu = appMenu
+        menu.addItem(appItem)
+        let editItem = NSMenuItem()
+        let editMenu = NSMenu(title: L10n.text("编辑"))
+        editMenu.addItem(withTitle: L10n.text("撤销"), action: Selector(("undo:")), keyEquivalent: "z")
+        let redo = editMenu.addItem(withTitle: L10n.text("重做"), action: Selector(("redo:")), keyEquivalent: "z")
+        redo.keyEquivalentModifierMask = [.command, .shift]
+        editMenu.addItem(.separator())
+        editMenu.addItem(withTitle: L10n.text("剪切"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        editMenu.addItem(withTitle: L10n.text("复制"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        editMenu.addItem(withTitle: L10n.text("粘贴"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        editMenu.addItem(withTitle: L10n.text("全选"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        editItem.submenu = editMenu
+        menu.addItem(editItem)
+        NSApplication.shared.mainMenu = menu
+    }
+
     func application(_ application: NSApplication, open urls: [URL]) {
         guard urls.contains(where: { $0.scheme == "codeusage" }) else { return }
         showPanelFromStatusItem()
@@ -116,6 +143,10 @@ final class CodeUsageAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func togglePanel(_ sender: NSStatusBarButton) {
+        if let sheet = panel.attachedSheet {
+            sheet.makeKeyAndOrderFront(nil)
+            return
+        }
         if panel.isVisible {
             hidePanel()
         } else {
@@ -131,6 +162,15 @@ final class CodeUsageAppDelegate: NSObject, NSApplicationDelegate {
         panel.makeKeyAndOrderFront(nil)
         setStatusItemHighlighted(true)
         startDismissMonitoring()
+    }
+
+    private func openAPIAccountEditor(_ account: APIAccount?) {
+        hidePanel()
+        if let existing = apiAccountWindow { existing.present(); return }
+        let controller = APIAccountWindowController(store: store, account: account, locale: localization.language.locale)
+        apiAccountWindow = controller
+        controller.onClose = { [weak self] in self?.apiAccountWindow = nil }
+        controller.present()
     }
 
     private func showPanelFromStatusItem() {
@@ -259,6 +299,11 @@ final class CodeUsageAppDelegate: NSObject, NSApplicationDelegate {
         ) { [weak self] event in
             guard let self else { return event }
 
+            // Sheets have their own NSWindow, so their keystrokes (including
+            // paste) must not be classified as events outside the status panel.
+            // Leave Escape and field shortcuts to the sheet's own responder chain.
+            guard self.panel.attachedSheet == nil else { return event }
+
             if event.type == .keyDown, event.keyCode == 53 {
                 self.hidePanel()
                 return nil
@@ -276,7 +321,10 @@ final class CodeUsageAppDelegate: NSObject, NSApplicationDelegate {
             matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]
         ) { [weak self] _ in
             DispatchQueue.main.async {
-                self?.hidePanel()
+                // Keep an open form alive while the user copies a key from
+                // another app or interacts with a system Keychain prompt.
+                guard let self, self.panel.attachedSheet == nil else { return }
+                self.hidePanel()
             }
         }
     }
@@ -307,14 +355,16 @@ final class CodeUsageAppDelegate: NSObject, NSApplicationDelegate {
 
     private var statusToolTip: String {
         let providers = store.visibleMenuBarProviders
-        guard !providers.isEmpty else { return L10n.text("打开 CodeUsage") }
-        return L10n.format("menu.tooltip", store.menuBarText(for: providers))
+        let api = store.visibleAPIAccounts.map { $0.name + " " + store.apiRemainingText(for: $0) }
+        let detail = ([store.menuBarText(for: providers)] + api).filter { !$0.isEmpty }.joined(separator: " · ")
+        guard !detail.isEmpty else { return L10n.text("打开 CodeUsage") }
+        return L10n.format("menu.tooltip", detail)
     }
 
     private func makeStatusImage() -> NSImage {
         let providers = store.visibleMenuBarProviders
         if store.menuBarPresentationMode == .brief {
-            return makeBriefStatusImage(hasVisibleProviders: !providers.isEmpty)
+            return makeBriefStatusImage(hasVisibleProviders: !providers.isEmpty || !store.visibleAPIAccounts.isEmpty)
         }
 
         let height: CGFloat = 20
@@ -328,12 +378,13 @@ final class CodeUsageAppDelegate: NSObject, NSApplicationDelegate {
             .foregroundColor: NSColor.black
         ]
 
-        let values = providers.map { provider in
-            let remaining = store.remainingText(for: provider)
-            if store.menuBarPresentationMode == .full {
-                return "\(provider.title) \(remaining)"
-            }
-            return remaining
+        let entries: [(title: String, provider: ProviderKind?, value: String)] = providers.map {
+            ($0.title, $0, store.remainingText(for: $0))
+        } + store.visibleAPIAccounts.map {
+            ($0.name, $0.preset.iconProvider, store.apiRemainingText(for: $0))
+        }
+        let values = entries.map { entry in
+            store.menuBarPresentationMode == .full ? "\(entry.title) \(entry.value)" : entry.value
         }
         let valueSizes = values.map {
             ($0 as NSString).size(withAttributes: attributes)
@@ -359,11 +410,13 @@ final class CodeUsageAppDelegate: NSObject, NSApplicationDelegate {
         )
         x += appLogoSize
 
-        for (index, provider) in providers.enumerated() {
+        for (index, entry) in entries.enumerated() {
             x += groupSpacing
-            let logoDrawSize = providerLogoSize * ProviderIconMetrics.visualScale(for: provider)
+            let logoDrawSize = providerLogoSize * (entry.provider.map { ProviderIconMetrics.visualScale(for: $0) } ?? 1)
+            let logo = entry.provider.flatMap { providerLogoImage($0, size: providerLogoSize) }
+                ?? NSImage(systemSymbolName: "key.horizontal", accessibilityDescription: entry.title)
             draw(
-                providerLogoImage(provider, size: providerLogoSize),
+                logo,
                 atX: x - (logoDrawSize - providerLogoSize) / 2,
                 size: logoDrawSize,
                 canvasHeight: height
@@ -454,6 +507,7 @@ final class CodeUsageAppDelegate: NSObject, NSApplicationDelegate {
         case .qoder: fallback = "q.square"
         case .devin: fallback = "d.circle"
         case .deepseek: fallback = "water.waves"
+        case .openai: fallback = "sparkles"
         }
         return NSImage(
             systemSymbolName: fallback,
@@ -504,13 +558,15 @@ private struct StatusPanelRootView: View {
     @ObservedObject var launchAtLogin: LaunchAtLoginManager
     @ObservedObject var appUpdates: AppUpdateManager
     @ObservedObject var localization: LocalizationManager
+    let editAPIAccount: (APIAccount?) -> Void
 
     var body: some View {
         DashboardView(
             store: store,
             launchAtLogin: launchAtLogin,
             appUpdates: appUpdates,
-            localization: localization
+            localization: localization,
+            editAPIAccount: editAPIAccount
         )
             .environment(\.locale, localization.language.locale)
             .background(.regularMaterial)

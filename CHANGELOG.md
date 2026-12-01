@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+### Features
+
+* Add multiple API accounts with DeepSeek, OpenAI, OpenRouter, and custom HTTPS GET presets, a shared Keychain vault, and query previews.
+* Add allowance limits and monthly reset days for every API account, including short-month handling, cycle progress, and remaining amounts.
+* Add a centered API account button and align account form labels and controls.
+* Request saved API key access automatically at startup and use the in-memory cache until the app quits; replace Claude’s security CLI read and add explicit Cursor/Claude authorization actions.
+* Identify local Keychain storage below the API key field and document macOS 13/14 compatibility checks.
+
+### Bug Fixes
+
+* Include the current UTC day in OpenAI cost queries and use the configured cycle start for spending and token reports.
+* Display empty cost reports as unavailable instead of zero spending or 100% remaining.
+* Keep account settings open during paste and support standard editing shortcuts.
+* Store all manually added API keys in one Keychain item, cache vault access once per app session, and safely migrate legacy per-account items.
+* Simplify interface copy, shorten authorization messages, and remove defensive explanations from the English and Chinese documentation.
+
 ## [0.14.0](https://github.com/van-fe/code-usage/compare/v0.13.3...v0.14.0) (2026-11-23)
 
 

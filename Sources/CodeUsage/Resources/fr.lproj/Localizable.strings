@@ -2,33 +2,14 @@
 "archive.unarchive_provider" = "Désarchiver %@";
 "cloud.last_synced" = "Dernière synchronisation à %@.";
 "cursor.budget.accessibility" = "Modifier le budget d’affichage, actuellement $%@";
-"cursor.budget.edit_help" = "La progression est calculée avec un budget d’affichage de $%@. Cliquez pour le modifier. Cela ne change pas la limite de dépenses Cursor.";
-"cursor.help.personal_shared" = "Ce sont vos dépenses personnelles, qui peuvent déjà être comprises dans « %@ ». N’additionnez pas les deux montants. Le budget affiché ne modifie que la progression dans CodeUsage.";
 
 "基础套餐额度" = "Quota de base du forfait";
 "其他模型（API）" = "Autres modèles (API)";
 "综合额度进度" = "Progression globale du quota";
-"Claude 账号的共用订阅额度" = "Quota partagé du compte Claude";
 "消费与共享额度" = "Dépenses et quota partagé";
 "menu.provider_remaining_metric" = "%@ · %@ restant %d%%";
-"menu.cursor.reported_progress" = "Cursor · progression globale %d%% utilisée (pas un solde)";
+"menu.cursor.reported_progress" = "Cursor · progression globale utilisée %d%%";
 "menu.cursor.personal_spend_limit_remaining" = "Cursor · limite de dépenses personnelles : %d%% restants";
-"metric.help.cursor.total_base" = "C’est la progression du quota de base personnel. Une éventuelle utilisation bonus n’y figure pas ; 100 % ne signifie pas que la facturation à l’usage a commencé.";
-"metric.help.cursor.total_reported" = "C’est la progression globale renvoyée par Cursor, pas les dépenses divisées par le prix du forfait. Les dépenses à l’usage sont affichées séparément.";
-"metric.help.cursor.personal" = "Ce sont vos dépenses réelles à l’usage renvoyées par Cursor. Le budget affiché calcule seulement la progression dans CodeUsage et ne change pas la limite Cursor.";
-"metric.help.cursor.personal_enterprise" = "Ce sont les dépenses personnelles renvoyées par Cursor. Un pool Enterprise partagé peut inclure l’utilisation couverte par le forfait ; il ne s’agit pas forcément de dépassement. Le budget affiché est indicatif.";
-"metric.help.cursor.organization" = "Ce sont l’utilisation partagée et sa limite renvoyées par Cursor pour l’organisation. Le pool peut couvrir toute la durée du contrat, et pas seulement les frais supplémentaires ; ce n’est pas votre quota personnel.";
-"metric.help.cursor.team" = "Ce sont les dépenses et la limite de l’équipe pour cette période, pas votre quota personnel. Vos dépenses peuvent déjà figurer dans le total ; ne les additionnez pas.";
-"metric.help.codex.window" = "C’est la progression d’utilisation Codex pour cette période. Chaque période est comptée séparément ; les limites personnelles et les Credits peuvent aussi jouer sur la disponibilité.";
-"metric.help.codex.individual_limit" = "C’est la limite personnelle d’utilisation des Credits renvoyée par le service, pas le solde partagé de l’espace de travail.";
-"metric.help.codex.workspace_credits" = "Ce sont les Credits partagés restants de l’espace de travail. D’autres membres et fonctions compatibles peuvent les utiliser ; ce n’est pas un solde personnel.";
-"metric.help.claude.window" = "C’est la progression du quota du compte Claude actuel. Claude et Claude Code partagent ces limites ; il ne s’agit pas uniquement de Claude Code.";
-"metric.help.qoder.included" = "C’est la progression des Credits du forfait de ce compte renvoyée par Qoder. Les quotas achetés et partagés par l’organisation sont affichés séparément.";
-"metric.help.qoder.add_on" = "C’est la progression des Add-on Credits achetés renvoyée par Qoder, distincte du quota du forfait.";
-"metric.help.qoder.shared" = "C’est la progression du paquet de Credits partagé par l’organisation. D’autres membres peuvent l’utiliser ; ce n’est pas un quota personnel.";
-"metric.help.qoder.total" = "C’est le pourcentage global renvoyé par Qoder, affiché seul lorsque les détails manquent. Ce n’est pas un nombre de Credits.";
-"metric.help.kiro.credits" = "C’est la progression des Credits du forfait Kiro pour ce cycle. Les Credits achetés sont distincts ; 100 % ne signifie pas toujours qu’il ne reste plus de quota.";
-"metric.help.kiro.add_on" = "C’est la progression des Add-on Credits achetés et non expirés. Ils sont distincts du forfait mensuel et ne sont pas réinitialisés avec lui.";
 "deadline.expiration.days" = "Expire dans %d jours";
 "deadline.expiration.hours" = "Expire dans %d heures";
 "deadline.expiration.imminent" = "Expiration imminente";
@@ -48,7 +29,6 @@
 "menu.provider_remaining" = "%@ : %d%% restant";
 "menu.tooltip" = "Afficher l’utilisation : %@";
 "menu.updating" = "%@ : mise à jour…";
-"metric.help_accessibility" = "À propos de « %@ » : %@";
 "metrics.additional_details" = "%d détails supplémentaires";
 "metrics.collapse_provider" = "Réduire les détails d’utilisation de %@";
 "metrics.expand_provider" = "Afficher %2$d détails d’utilisation supplémentaires pour %1$@";
@@ -113,7 +93,7 @@
 "从控制中心快速打开最新用量。" = "Ouvrez rapidement la dernière utilisation depuis le centre de contrôle.";
 
 "Codex、Cursor、Claude 等 AI 编程工具用量一览" = "Usage : Codex, Cursor, Claude et autres outils IA";
-"订阅模拟 · 示例数据仅用于界面检查" = "Simulation d’abonnement · Données d’exemple pour vérifier l’interface";
+"订阅模拟" = "Simulation d’abonnement";
 "所有已安装工具均已归档" = "Tous les outils installés sont archivés";
 "可在下方的已归档列表中恢复显示。" = "Restaurez-les depuis la liste des archives ci-dessous.";
 "已归档" = "Archivés";
@@ -203,14 +183,6 @@
 "周额度" = "Quota hebdomadaire";
 "本月我的用量" = "Mon utilisation ce mois-ci";
 
-"这是本计费周期套餐内的整体用量。按量付费会在下方单独显示。" = "Il s’agit de l’utilisation totale incluse dans le forfait pour la période de facturation en cours. L’utilisation à la demande est affichée séparément ci-dessous.";
-"这是 Cursor 返回的 Auto 类别额度使用百分比，不等于你选择 Auto 的请求量或花费。Auto 可能路由到其他模型额度池；各项百分比不能相加。" = "C’est le pourcentage d’utilisation du quota Auto renvoyé par Cursor, pas le nombre ni le coût des requêtes effectuées avec Auto. Auto peut utiliser d’autres quotas de modèles ; ces pourcentages ne s’additionnent pas.";
-"这是 Cursor 返回的 API 类别额度使用百分比，并非只统计手动选择的模型；Auto 路由到第三方模型时也可能计入。这里的“API”不是你自己的 API Key。" = "C’est le pourcentage d’utilisation du quota API renvoyé par Cursor, pas seulement celui des modèles choisis manuellement. Les requêtes Auto dirigées vers des modèles tiers peuvent aussi compter. API ne désigne pas votre propre clé API.";
-"这是本计费周期超出套餐后产生的按量付费金额。显示预算只用于计算进度，不会限制实际消费。" = "Il s’agit des dépenses à la demande engagées au-delà du forfait pendant la période de facturation en cours. Le budget d’affichage sert uniquement à calculer la progression et ne limite pas les dépenses réelles.";
-"这是整个组织本期的按量付费总额和上限，不是你的个人额度。" = "Il s’agit du total et de la limite des dépenses à la demande de toute l’organisation pour la période en cours, et non de votre quota personnel.";
-"这是整个团队本期的按量付费总额和上限，不是你的个人额度。" = "Il s’agit du total et de la limite des dépenses à la demande de toute l’équipe pour la période en cours, et non de votre quota personnel.";
-"点击设置显示预算。CodeUsage 会据此显示消费进度；这个金额不会更改 Cursor 的消费上限。" = "Cliquez pour définir un budget d’affichage. CodeUsage l’utilise pour afficher la progression des dépenses ; cela ne modifie pas votre limite de dépenses Cursor.";
-"预算只用于显示按量付费进度和剩余额度，不会限制实际消费" = "Le budget sert uniquement à afficher la progression et le quota restant de l’utilisation à la demande ; il ne limite pas les dépenses réelles.";
 
 "登录时自动启动 CodeUsage？" = "Ouvrir CodeUsage à la connexion ?";
 "开启" = "Activer";
@@ -237,11 +209,35 @@
 "Claude Code 登录已过期，请运行 claude 重新登录" = "La session Claude Code a expiré. Exécutez claude pour vous reconnecter";
 "Kiro 尚未登录" = "Kiro n’est pas connecté";
 "Qoder IDE 当前未运行，请打开 Qoder IDE 后重试" = "Qoder IDE n’est pas en cours d’exécution. Ouvrez-le et réessayez";
-"个人按量消费暂不可用；此处只显示团队或组织总消费。" = "Les dépenses personnelles à la demande sont indisponibles ; seul le total de l’équipe ou de l’organisation est affiché ici.";
 "第三方模型（API）" = "Modèles tiers (API)";
-"这是第三方模型套餐额度的进度；Auto 路由到第三方模型时也可能计入这里。" = "Ceci indique l'utilisation incluse des modèles tiers. Les requêtes Auto dirigées vers ces modèles peuvent aussi y être comptées.";
 "检查更新…" = "Rechercher des mises à jour…";
 "自动检查更新" = "Rechercher automatiquement les mises à jour";
 "自动下载并安装更新" = "Télécharger et installer automatiquement les mises à jour";
 "无法启动应用更新" = "Impossible de démarrer les mises à jour";
 "更新会在后台下载并校验，在退出时安装；也可选择立即安装并重新启动。" = "Les mises à jour sont téléchargées et vérifiées en arrière-plan, puis installées à la fermeture. Vous pouvez aussi les installer et redémarrer immédiatement.";
+
+/* API cycle allowance */
+"周期额度" = "Quota du cycle";
+"额度上限" = "Plafond du quota";
+"可选" = "Facultatif";
+"币种" = "Devise";
+"每月更新日" = "Jour de renouvellement mensuel";
+"api.cycle.day" = "Le %d";
+"周期消费" = "Dépenses du cycle";
+"周期模型输入" = "Entrées du modèle du cycle";
+"周期模型输出" = "Sorties du modèle du cycle";
+"Key 本月消费" = "Dépenses mensuelles de la clé";
+"组织消费与 Token · Admin API Key" = "Coûts et tokens de l’organisation · Admin API Key";
+"额度上限请输入 0.01 至 1,000,000,000，或留空清除" = "Saisissez un plafond de 0.01 à 1,000,000,000 ou laissez vide";
+"更新日请选择每月 1 至 31 日" = "Choisissez un jour de renouvellement entre 1 et 31";
+"接口未返回所选币种的余额" = "Le solde dans la devise choisie est absent de la réponse";
+"周期用量数值无效" = "Valeur d’utilisation du cycle non valide";
+
+"API Key 统一保存在本机钥匙串，可通过“钥匙串访问”管理。" = "Les clés API partagent un élément du trousseau local, géré dans Trousseaux d’accès.";
+
+"授权钥匙串读取" = "Autoriser l’accès au trousseau";
+"请在账户菜单中授权钥匙串读取" = "Autorisez l’accès au trousseau dans le menu du compte";
+
+"API 密钥读取失败" = "Impossible de lire les clés API";
+
+"API 密钥保存失败" = "Impossible d’enregistrer les clés API";

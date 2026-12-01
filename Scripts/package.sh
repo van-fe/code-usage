@@ -81,8 +81,12 @@ cp "$BUILD_DIR/release/CodeUsageWidgets" \
   "$WIDGET_CONTENTS_DIR/MacOS/CodeUsageWidgets"
 cp "$PROJECT_DIR/LICENSE" "$CONTENTS_DIR/Resources/LICENSE"
 cp "$PROJECT_DIR/README.md" "$CONTENTS_DIR/Resources/README.md"
+cp "$PROJECT_DIR/README.zh-CN.md" "$CONTENTS_DIR/Resources/README.zh-CN.md"
+cp "$PROJECT_DIR/CHANGELOG.md" "$CONTENTS_DIR/Resources/CHANGELOG.md"
+cp "$PROJECT_DIR/RELEASING.md" "$CONTENTS_DIR/Resources/RELEASING.md"
 cp "$PROJECT_DIR/THIRD_PARTY_NOTICES.md" "$CONTENTS_DIR/Resources/THIRD_PARTY_NOTICES.md"
 cp "$PROJECT_DIR/Config/Sparkle-LICENSE" "$CONTENTS_DIR/Resources/Sparkle-LICENSE.txt"
+cp "$PROJECT_DIR/Assets/provider-openai.svg" "$CONTENTS_DIR/Resources/provider-openai.svg"
 cp "$PROJECT_DIR/Assets/provider-codex.svg" "$CONTENTS_DIR/Resources/provider-codex.svg"
 cp "$PROJECT_DIR/Assets/provider-cursor.svg" "$CONTENTS_DIR/Resources/provider-cursor.svg"
 cp "$PROJECT_DIR/Assets/provider-claude.svg" "$CONTENTS_DIR/Resources/provider-claude.svg"
@@ -94,6 +98,7 @@ cp "$PROJECT_DIR/Assets/github-mark.svg" "$CONTENTS_DIR/Resources/github-mark.sv
 cp "$PROJECT_DIR/Assets/statusbar-logo.svg" "$CONTENTS_DIR/Resources/statusbar-logo.svg"
 cp "$PROJECT_DIR/Assets/AppIcon.icns" "$CONTENTS_DIR/Resources/AppIcon.icns"
 WIDGET_ICON_ASSETS=(
+  provider-openai.svg
   provider-codex.svg
   provider-cursor.svg
   provider-claude.svg

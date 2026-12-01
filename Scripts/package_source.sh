@@ -28,6 +28,8 @@ for file in \
   Package.swift \
   Package.resolved \
   README.md \
+  README.zh-CN.md \
+  CHANGELOG.md \
   RELEASING.md \
   THIRD_PARTY_NOTICES.md \
   version.json \
@@ -40,6 +42,7 @@ done
 /usr/bin/ditto "$PROJECT_DIR/Scripts" "$STAGING_DIR/Scripts"
 /usr/bin/ditto "$PROJECT_DIR/.github" "$STAGING_DIR/.github"
 /usr/bin/ditto "$PROJECT_DIR/Config" "$STAGING_DIR/Config"
+/usr/bin/ditto "$PROJECT_DIR/Assets/Screenshots" "$STAGING_DIR/Assets/Screenshots"
 
 for asset in \
   AppIcon.svg \
@@ -49,6 +52,7 @@ for asset in \
   provider-cursor.svg \
   provider-claude.svg \
   provider-kiro.svg \
+  provider-openai.svg \
   provider-devin.svg \
   provider-deepseek.svg \
   provider-qoder.svg \
@@ -66,6 +70,8 @@ pushd "$STAGING_DIR" >/dev/null
   Package.swift \
   Package.resolved \
   README.md \
+  README.zh-CN.md \
+  CHANGELOG.md \
   RELEASING.md \
   THIRD_PARTY_NOTICES.md \
   version.json \

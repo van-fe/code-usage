@@ -2,33 +2,14 @@
 "archive.unarchive_provider" = "Unarchive %@";
 "cloud.last_synced" = "Last synced at %@.";
 "cursor.budget.accessibility" = "Edit display budget, currently $%@";
-"cursor.budget.edit_help" = "Progress is currently based on a $%@ display budget. Click to edit. This does not change your Cursor spending limit.";
-"cursor.help.personal_shared" = "This is your personal spending detail and may already be included in \"%@\". Do not add the two amounts. The display budget only affects progress in CodeUsage.";
 
 "基础套餐额度" = "Base plan allowance";
 "其他模型（API）" = "Other models (API)";
 "综合额度进度" = "Overall allowance progress";
-"Claude 账号的共用订阅额度" = "Shared allowance for this Claude account";
 "消费与共享额度" = "Spending and shared allowance";
 "menu.provider_remaining_metric" = "%@ · %@ remaining %d%%";
-"menu.cursor.reported_progress" = "Cursor · overall progress %d%% used (not a monetary balance)";
+"menu.cursor.reported_progress" = "Cursor · overall progress %d%% used";
 "menu.cursor.personal_spend_limit_remaining" = "Cursor · personal spend limit %d%% remaining";
-"metric.help.cursor.total_base" = "This is progress against your base plan allowance. It excludes possible bonus usage; 100% does not mean on-demand charges have begun.";
-"metric.help.cursor.total_reported" = "This is Cursor's reported overall allowance progress, not spending divided by the plan price. On-demand spending is shown separately.";
-"metric.help.cursor.personal" = "This is your actual on-demand spending reported by Cursor. The display budget only calculates progress in CodeUsage and does not change Cursor's spend limit.";
-"metric.help.cursor.personal_enterprise" = "This is personal spending reported by Cursor. An Enterprise shared pool may include usage covered by the plan, so this is not necessarily overage. The display budget is only a reference.";
-"metric.help.cursor.organization" = "This is shared organization usage and its limit reported by Cursor. The pool may cover total usage over a contract term, not just extra charges, and is not your personal allowance.";
-"metric.help.cursor.team" = "This is team spending and its limit for the current period, not your personal allowance. Personal spending may already be included in the total; do not add them.";
-"metric.help.codex.window" = "This is Codex's usage progress for this time window. Windows are counted separately; availability may also depend on personal limits and the credit balance.";
-"metric.help.codex.individual_limit" = "This is the personal credit usage limit returned by the service, not the shared workspace balance.";
-"metric.help.codex.workspace_credits" = "These are remaining shared workspace credits, which may be used by other members and supported features. They are not a personal balance.";
-"metric.help.claude.window" = "This is allowance progress for the current Claude account. Claude and Claude Code share these limits; this is not Claude Code usage alone.";
-"metric.help.qoder.included" = "This is the current account's plan Credits progress returned by Qoder. Purchased and organization-shared quotas are shown separately.";
-"metric.help.qoder.add_on" = "This is progress against purchased Add-on Credits reported by Qoder, tracked separately from the plan allowance.";
-"metric.help.qoder.shared" = "This is progress against an organization-shared Credits package. Other members may use it; it is not a personal allowance.";
-"metric.help.qoder.total" = "This is Qoder's overall usage percentage, shown alone only when quota details are unavailable. It is not a number of Credits.";
-"metric.help.kiro.credits" = "This is Kiro's plan Credits progress for the current cycle. Purchased credits appear separately; 100% does not always mean the account has no usage left.";
-"metric.help.kiro.add_on" = "This is progress against unexpired purchased Add-on Credits. They are separate from the monthly plan and do not reset with it.";
 "deadline.expiration.days" = "Expires in %d days";
 "deadline.expiration.hours" = "Expires in %d hours";
 "deadline.expiration.imminent" = "Expiring soon";
@@ -48,7 +29,6 @@
 "menu.provider_remaining" = "%@: %d%% remaining";
 "menu.tooltip" = "View usage: %@";
 "menu.updating" = "%@: updating…";
-"metric.help_accessibility" = "About \"%@\": %@";
 "metrics.additional_details" = "%d more details";
 "metrics.collapse_provider" = "Collapse %@ usage details";
 "metrics.expand_provider" = "Expand %2$d more usage details for %1$@";
@@ -113,7 +93,7 @@
 "从控制中心快速打开最新用量。" = "Open the latest usage from Control Center.";
 
 "Codex、Cursor、Claude 等 AI 编程工具用量一览" = "Codex, Cursor, Claude & more — usage";
-"订阅模拟 · 示例数据仅用于界面检查" = "Subscription simulation · Sample data for UI review only";
+"订阅模拟" = "Subscription simulation";
 "所有已安装工具均已归档" = "All installed tools are archived";
 "可在下方的已归档列表中恢复显示。" = "Restore them from the archived list below.";
 "已归档" = "Archived";
@@ -154,7 +134,6 @@
 "收起明细" = "Hide Details";
 "收起用量明细" = "Collapse usage details";
 "展开全部用量明细" = "Expand all usage details";
-"预算只用于显示按量付费进度和剩余额度，不会限制实际消费" = "The budget only displays on-demand progress and remaining allowance; it does not limit actual spending.";
 "例如 500" = "e.g. 500";
 "显示预算金额（美元）" = "Display budget amount (USD)";
 "输入大于 0 的金额；留空会清除显示预算" = "Enter an amount greater than 0; leave blank to clear the display budget";
@@ -205,13 +184,6 @@
 "周额度" = "Weekly Allowance";
 "本月我的用量" = "My Usage This Month";
 
-"这是本计费周期套餐内的整体用量。按量付费会在下方单独显示。" = "This is the total included usage for the current billing period. On-demand usage is shown separately below.";
-"这是 Cursor 返回的 Auto 类别额度使用百分比，不等于你选择 Auto 的请求量或花费。Auto 可能路由到其他模型额度池；各项百分比不能相加。" = "This is Cursor's Auto category allowance percentage, not the number or cost of requests made with Auto selected. Auto can route to other model pools; these percentages cannot be added together.";
-"这是 Cursor 返回的 API 类别额度使用百分比，并非只统计手动选择的模型；Auto 路由到第三方模型时也可能计入。这里的“API”不是你自己的 API Key。" = "This is Cursor's API category allowance percentage, not just usage from manually selected models. Auto requests routed to third-party models may count here. API does not mean your own API key.";
-"这是本计费周期超出套餐后产生的按量付费金额。显示预算只用于计算进度，不会限制实际消费。" = "This is on-demand spending beyond your plan for the current billing period. The display budget only calculates progress and does not limit actual spending.";
-"这是整个组织本期的按量付费总额和上限，不是你的个人额度。" = "This is the organization's total on-demand spending and limit for the current period, not your personal allowance.";
-"这是整个团队本期的按量付费总额和上限，不是你的个人额度。" = "This is the team's total on-demand spending and limit for the current period, not your personal allowance.";
-"点击设置显示预算。CodeUsage 会据此显示消费进度；这个金额不会更改 Cursor 的消费上限。" = "Click to set a display budget. CodeUsage uses it to show spending progress; it does not change Cursor's spending limit.";
 
 "开机启动还没生效。请到“系统设置 → 通用 → 登录项”允许 CodeUsage。" = "Launch at Login is not active yet. Allow CodeUsage in System Settings → General → Login Items.";
 "关闭后，CodeUsage 将不再随 Mac 登录自动启动。" = "When turned off, CodeUsage will no longer start when you log in to your Mac.";
@@ -279,9 +251,7 @@
 "Qoder 登录已过期，请打开 Qoder 重新登录" = "Your Qoder session has expired. Open Qoder and sign in again";
 "Qoder Credits 用量读取超时" = "Timed out while reading Qoder Credits usage";
 "Qoder 未返回可用的 Credits 配额" = "Qoder returned no available Credits quota";
-"个人按量消费暂不可用；此处只显示团队或组织总消费。" = "Personal on-demand spending is unavailable; only the team or organization total is shown here.";
 "第三方模型（API）" = "Third-Party Models (API)";
-"这是第三方模型套餐额度的进度；Auto 路由到第三方模型时也可能计入这里。" = "This is the included third-party model usage progress. Auto requests routed to third-party models may count here too.";
 "检查更新…" = "Check for Updates…";
 "自动检查更新" = "Automatically check for updates";
 "自动下载并安装更新" = "Automatically download and install updates";
@@ -332,3 +302,111 @@
 "额外消费余额" = "Extra Usage Balance";
 "当前套餐未返回可显示的用量，请在 Devin 客户端查看。" = "This plan has not returned displayable usage. Check the Devin client.";
 "usage.quantity_limit" = "Limit %@ %@";
+
+/* OpenAI API */
+"OpenAI API 设置…" = "OpenAI API Settings…";
+"OpenAI API 设置" = "OpenAI API Settings";
+"创建 Admin API Key" = "Create an Admin API Key";
+"输入新密钥以替换；留空保留已保存密钥" = "Enter a replacement key, or leave blank to keep the saved key";
+"密钥已保存到本机钥匙串" = "Key saved in the local Keychain";
+"可选月预算（美元）" = "Optional monthly budget (USD)";
+"删除密钥" = "Delete key";
+"月预算请输入 0.01 至 1,000,000,000 美元，或留空清除" = "Enter a USD budget from 0.01 to 1,000,000,000, or leave blank to clear it";
+"请填写 OpenAI Admin API Key" = "Enter an OpenAI Admin API Key";
+"请在设置中保存 OpenAI Admin API Key" = "Save an OpenAI Admin API Key in settings";
+"请授权读取 OpenAI 密钥" = "Authorize access to the OpenAI key";
+"OpenAI 密钥无效或权限不足，请在设置中更换有用量读取权限的 Admin API Key" = "OpenAI key is invalid or lacks permission. Save an Admin API Key with usage read access in settings";
+"OpenAI 用量数据格式无效或分页不完整" = "Invalid OpenAI usage report or incomplete pagination";
+"本月组织消费" = "Organization costs this month";
+"本月组织消费（显示预算）" = "Organization costs (display budget)";
+"本月模型输入" = "Model input this month";
+"本月模型输出" = "Model output this month";
+"请从底部设置菜单打开 OpenAI API 设置，更换密钥后刷新。" = "Open OpenAI API Settings from the bottom settings menu, replace the key, then refresh.";
+
+/* Configurable API accounts */
+"自定义接口" = "Custom endpoint";
+"查询可用、赠金和充值余额" = "Read available, granted, and topped-up balances";
+"查询本月组织消费和 Token，需要 Admin API Key" = "Organization costs and tokens; requires an Admin API Key";
+"填写 HTTPS 用量接口，并指定返回的数值字段" = "Enter an HTTPS usage endpoint and its numeric fields";
+"请输入 1 至 60 字的账户名称" = "Enter an account name between 1 and 60 characters";
+"请填写有效的单位和大于 0 的换算倍率" = "Enter a valid unit and positive multiplier";
+"至少填写一个数值字段，路径使用 data.balance 或 data.0.balance 格式" = "Enter a numeric field such as data.balance or data.0.balance";
+"请输入不含密钥的完整 HTTPS 用量接口地址" = "Enter a complete HTTPS usage URL without credentials";
+"接口地址不能包含密钥，请填写到 API Key 输入框" = "Enter credentials in the API Key field, not the URL";
+"API 账户配置读取失败" = "Unable to load API accounts";
+"请填写有效的 API Key，不要包含空格或换行" = "Enter a valid API key without spaces or line breaks";
+"未找到 API Key，请编辑账户并重新保存密钥" = "API key not found. Edit the account and save it again";
+"无法访问账户密钥，请解锁钥匙串并允许 CodeUsage 访问" = "Unlock Keychain and allow CodeUsage access to this key";
+"用量查询失败，请检查接口地址和网络后重试" = "Check the usage URL and network, then try again";
+"密钥无效或权限不足，请编辑 API 账户" = "Invalid key or insufficient permission. Edit the API account";
+"用量接口发生重定向，请填写最终 HTTPS 地址后重新保存密钥" = "The endpoint redirected. Enter the final HTTPS URL and save the key again";
+"未找到有效数值，请检查用量字段路径和换算倍率" = "No valid number found. Check field paths and multiplier";
+"Key 限额" = "Key limit";
+"Key 累计消费" = "Lifetime key spending";
+"用量接口返回无效数据，请检查接口与账户配置" = "Invalid usage response. Check the endpoint and account settings";
+"添加 API 账户" = "Add API account";
+"编辑 API 账户" = "Edit API account";
+"选择平台预设，或连接自己的用量接口。" = "Choose a provider preset or connect your own usage endpoint.";
+"平台" = "Provider";
+"账户名称" = "Account name";
+"如：个人开发账户" = "e.g. Personal development";
+"留空保留已保存密钥" = "Leave blank to keep the saved key";
+"用量接口" = "Usage endpoint";
+"在菜单栏显示" = "Show in menu bar";
+"测试查询" = "Test query";
+"用量 API 地址" = "Usage API URL";
+"认证方式" = "Authentication";
+"返回字段" = "Response fields";
+"余额字段" = "Balance field";
+"data.balance（可选）" = "data.balance (optional)";
+"已用字段" = "Used field";
+"data.used（可选）" = "data.used (optional)";
+"总额字段" = "Total field";
+"data.total（可选）" = "data.total (optional)";
+"至少填写一项。用点号访问 JSON 字段，数组示例：data.0.balance。" = "Enter at least one field. Use dot notation; arrays use data.0.balance.";
+"单位" = "Unit";
+"倍率" = "Multiplier";
+"显示值 = 接口数值 × 倍率，例如美分转美元填 0.01。" = "Displayed value = API value × multiplier. Use 0.01 for cents to dollars.";
+"查询成功" = "Query succeeded";
+"编辑账户…" = "Edit account…";
+"从菜单栏隐藏" = "Hide from menu bar";
+"删除账户" = "Delete account";
+"API 账户操作" = "API account actions";
+"新增账户或更换接口后，请重新填写 API Key" = "Enter the API key for a new account or after changing its endpoint";
+"编辑" = "Edit";
+"撤销" = "Undo";
+"重做" = "Redo";
+"剪切" = "Cut";
+"粘贴" = "Paste";
+"全选" = "Select All";
+"消费报表暂无数据" = "No cost data yet";
+"Token 用量暂不可用" = "Token usage unavailable";
+"查询当前 Key 的消费和限额" = "Read this key's spending and limit";
+"用量接口（GET）" = "Usage endpoint (GET)";
+"请重启应用授权读取密钥" = "Restart the app to authorize key access";
+
+/* API cycle allowance */
+"周期额度" = "Cycle allowance";
+"额度上限" = "Allowance limit";
+"可选" = "Optional";
+"币种" = "Currency";
+"每月更新日" = "Monthly reset day";
+"api.cycle.day" = "Day %d";
+"周期消费" = "Cycle spending";
+"周期模型输入" = "Cycle model input";
+"周期模型输出" = "Cycle model output";
+"Key 本月消费" = "Key spending this month";
+"组织消费与 Token · Admin API Key" = "Organization costs and tokens · Admin API Key";
+"额度上限请输入 0.01 至 1,000,000,000，或留空清除" = "Enter a limit from 0.01 to 1,000,000,000, or leave blank";
+"更新日请选择每月 1 至 31 日" = "Choose a reset day between 1 and 31";
+"接口未返回所选币种的余额" = "The response does not include a balance in the selected currency";
+"周期用量数值无效" = "Invalid cycle usage value";
+
+"API Key 统一保存在本机钥匙串，可通过“钥匙串访问”管理。" = "API keys share a local Keychain item. Manage it in Keychain Access.";
+
+"授权钥匙串读取" = "Authorize Keychain Access";
+"请在账户菜单中授权钥匙串读取" = "Authorize Keychain access from the account menu";
+
+"API 密钥读取失败" = "Unable to read API keys";
+
+"API 密钥保存失败" = "Unable to save API keys";

@@ -15,10 +15,17 @@ struct ClaudeCredentials: Decodable, Sendable {
 
 actor ClaudeCodeProvider {
     private var inMemoryAccessToken: String?
+    private var authorizedCredentials: ClaudeOAuth?
+
+    func authorizeKeychain() throws {
+        authorizedCredentials = try Self.readCredentials(allowInteraction: true)
+    }
 
     func fetch() async throws -> ProviderSnapshot {
+        let cached = authorizedCredentials
         let oauth = try await Task.detached(priority: .utility) {
-            try Self.readCredentials()
+            do { return try Self.readCredentials() }
+            catch { if let cached { return cached }; throw error }
         }.value
 
         if let scopes = oauth.scopes, !scopes.isEmpty, !scopes.contains("user:profile") {
@@ -54,15 +61,13 @@ actor ClaudeCodeProvider {
         let data: Data
     }
 
-    private static func readCredentials() throws -> ClaudeOAuth {
+    private static func readCredentials(allowInteraction: Bool = false) throws -> ClaudeOAuth {
         var documents: [String] = []
-        if let keychain = try? ProcessUtils.run(
-            executable: "/usr/bin/security",
-            arguments: ["find-generic-password", "-s", "Claude Code-credentials", "-w"],
-            timeout: 5
-        ), keychain.status == 0 {
-            documents.append(keychain.stdout)
-        }
+        var keychainError: Error?
+        do {
+            let data = try KeychainAccess.read(service: "Claude Code-credentials", allowInteraction: allowInteraction)
+            if let text = String(data: data, encoding: .utf8) { documents.append(text) }
+        } catch { keychainError = error }
 
         let configDirectory = ProcessInfo.processInfo.environment["CLAUDE_CONFIG_DIR"]
             .flatMap { $0.isEmpty ? nil : $0 } ?? "~/.claude"
@@ -79,6 +84,7 @@ actor ClaudeCodeProvider {
                 return oauth
             }
         }
+        if let keychainError { throw keychainError }
         throw UsageError.notSignedIn("Claude Code 尚未登录，请运行 claude 完成登录")
     }
 
@@ -202,7 +208,7 @@ actor ClaudeCodeProvider {
             planName: planName,
             metrics: metrics,
             fetchedAt: now,
-            note: "Claude 账号的共用订阅额度",
+            note: nil,
             subscriptionCategory: .inferred(from: planName)
         )
     }

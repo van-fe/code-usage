@@ -2,7 +2,9 @@
 
 The Claude Code and Cursor credential discovery and first-party usage protocol behavior in this project were adapted from **AI Usage** by Burak Gon and its upstream **OpenUsage** research. Both projects are MIT licensed.
 
-The monochrome Codex, Cursor, and Claude provider icon paths are adapted from the same MIT-licensed upstream research and CodexBar attribution chain. They are used only to identify their respective services; no endorsement is implied.
+The monochrome Codex, Cursor, and Claude provider icon paths are adapted from the same MIT-licensed upstream research and CodexBar attribution chain. The OpenAI API preset reuses the Codex/OpenAI glyph in `Assets/provider-openai.svg` with the same attribution. They are used only to identify their respective services; no endorsement is implied.
+
+OpenRouter and custom API accounts use the macOS system key symbol rather than an imported provider logo.
 
 The monochrome Kiro glyph is adapted from the official Kiro IDE `@kiro/kiricons` package and is used only to identify the Kiro service; no endorsement is implied.
 

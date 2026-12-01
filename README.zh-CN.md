@@ -6,7 +6,7 @@
   <img src="Assets/AppIcon-1024.png" width="112" alt="CodeUsage 应用图标">
 </p>
 
-CodeUsage 是一款轻量、原生的 macOS 菜单栏应用，用一个面板集中查看 Codex、Cursor、Claude Code、Kiro、Qoder、Devin 和 DeepSeek 的用量与额度。
+CodeUsage 是一款轻量、原生的 macOS 菜单栏应用，集中查看 Codex、Cursor、Claude Code、Kiro、Qoder、Devin、DeepSeek 客户端，以及可配置的 DeepSeek、OpenAI、OpenRouter 和自定义 API 账户用量。
 
 项目主页：<https://github.com/van-fe/code-usage>
 
@@ -36,6 +36,8 @@ CodeUsage 是一款轻量、原生的 macOS 菜单栏应用，用一个面板集
 - 点击状态栏打开右对齐面板，面板打开期间保持原生选中状态。
 - 一键刷新用量、一键打开对应应用；操作按钮提供悬浮反馈。
 - 每 5 分钟自动刷新；请求失败时保留上次成功数据并标记为旧数据。
+- 通过平台预设或自定义 HTTPS 接口添加多个 API 账户，密钥按账户保存在 macOS 钥匙串。
+- 所有 API 账户均可配置额度上限与每月更新日，查看周期进度、剩余额度和重置时间。
 - 区分 Cursor 的基础套餐额度、个人消费与团队或组织汇总；Enterprise 共享池按服务端口径显示。
 - 提供隔离的订阅模拟模式，可依次检查免费、个人、团队与企业订阅的界面分组。
 - 支持登录 Mac 后自动启动，可随时在面板底部关闭。
@@ -55,64 +57,88 @@ CodeUsage 是一款轻量、原生的 macOS 菜单栏应用，用一个面板集
 | Qoder | 套餐 Credits、接口返回的 Add-on 与组织共享 Credits | 安装并登录 Qoder IDE 或 Qoder CLI；仅安装 IDE 时需保持 IDE 运行 |
 | Devin Desktop | 接口返回的日／周额度、额外消费余额、ACU、美元用量或旧版 Credits | 安装并登录 Devin 桌面端 |
 | DeepSeek Harness | 账号模式下的充值与赠金钱包；API Key 模式下的可用、赠金与充值余额 | 安装 DeepSeek Harness，并在客户端登录或配置 DeepSeek API Key |
+| DeepSeek API | 可用、赠金、充值余额，以及可配置的周期额度 | 添加账户并填写 DeepSeek API Key |
+| OpenAI API | 配置周期内的组织消费和模型 Token | 添加账户并填写 Admin API Key |
+| OpenRouter API | Key 消费、服务端限额，以及接口返回的本月消费 | 添加账户并填写 OpenRouter API Key |
+| 自定义 API | 从 JSON 响应提取余额、已用量和总额 | 配置 HTTPS GET 地址、密钥与 JSON 字段路径 |
 
-自动识别已安装的客户端，读取各客户端当前配置的账号。先在客户端完成登录，再刷新 CodeUsage，无需在 CodeUsage 中另外填写 API Key。
+客户端工具通过自动检测接入：先在客户端完成登录，再刷新 CodeUsage。API 账户通过面板底部“添加 API 账户”接入，在 CodeUsage 中填写密钥。
 
-只会显示本机已检测到的工具。安装或登录状态发生变化后，可点击面板右上角的刷新按钮重新检测。
+面板显示已检测到的客户端和手动添加的 API 账户。安装客户端或登录状态发生变化后，可点击右上角刷新按钮重新检测。
 
 ### 团队与企业账号
 
-下表说明普通成员登录态下可显示的数据；具体项目仍以服务端实际返回为准。团队或企业订阅名称本身不代表应用能读取管理员账单。
-
-| 工具 | 当前成员可见 | 团队或组织数据 | 不推算的数据 |
-| --- | --- | --- | --- |
-| Codex Business / Enterprise | 5 小时、7 天等套餐窗口；服务端返回时显示个人上限 | 服务端返回时显示工作区 Credits 余额 | 团队总消费、团队预算百分比 |
-| Cursor Team / Enterprise | 个人基础套餐额度或服务端综合进度、个人消费 | 服务端返回时显示团队或组织汇总及上限；Enterprise 共享池可能覆盖合同期总用量 | 不用团队总额代替个人消费 |
-| Claude Code Team / Enterprise | 当前成员的 5 小时与 7 天额度 | 普通 OAuth 登录态下不显示组织消费 | 组织按量消费、团队总预算 |
-| Kiro Enterprise | 当前成员的月度套餐 Credits | 当前个人接口未提供可靠的组织消费 | 企业超额消费及管理员侧配额 |
-| Qoder 团队 / 企业 | 套餐 Credits；接口返回 `addOnQuota` 时显示 Add-on | 接口返回时显示组织共享 Credits | 不把共享 Credits 换算成美元或推断管理员账单 |
-| Devin Teams / Enterprise | 接口返回的日／周额度、ACU、美元用量或旧版 Credits | 接口返回时显示共享额外消费余额 | 不从套餐名称推算管理员账单或团队预算 |
+| 工具 | 显示内容 |
+| --- | --- |
+| Codex Business / Enterprise | 5 小时、7 天等套餐窗口、个人上限、工作区 Credits |
+| Cursor Team / Enterprise | 个人套餐额度、个人消费、团队汇总和共享池 |
+| Claude Code Team / Enterprise | 当前成员的 5 小时与 7 天额度 |
+| Kiro Enterprise | 当前成员的月度套餐 Credits |
+| Qoder 团队 / 企业 | 套餐 Credits、Add-on 和组织共享 Credits |
+| Devin Teams / Enterprise | 日／周额度、ACU、美元用量、Credits 和共享额外消费余额 |
 
 ## 用量口径
 
 ### Cursor
 
-Cursor 的指标分为套餐额度与消费或共享额度：
+Cursor 显示套餐额度、个人消费和团队共享用量。旧计费方式展示综合、Auto 和其他模型进度；新 Team 方式展示个人基础额度与第三方模型进度。
 
-- **套餐额度**：旧计费方式保留 Cursor 返回的综合、Auto 和其他模型（API）进度百分比。这些不是可相加的消费金额，`autoPercentUsed` 也不等于选择 Auto 的请求用量。新 Team 计费方式显示个人基础套餐额度与第三方模型（API）进度；基础额度达到 100% 不表示赠送用量已用完或已开始按量付费。
-- **消费与共享额度**：个人方案显示“本期消费”，团队方案分别显示“我的消费”和团队汇总。个人金额优先取 Cursor 的个人消费字段；新 Team 方式缺少该字段时，才使用个人用量汇总中的按量付费金额。两者都没有时，不用团队总额代替个人金额。Enterprise 共享池可能包含合同期的总用量，不能一律当作超额付费。
-
-如果 Cursor 没有返回个人消费上限，可以在 CodeUsage 中设置“显示预算”。它只用于计算本地进度，不会修改 Cursor 后台的上限或阻止实际消费。个人消费有可计算进度时，状态栏优先显示其剩余比例，无论进度来自服务端上限还是显示预算；否则显示套餐主指标。旧计费方式的综合进度剩余比例不等于金额余额。
+在 CodeUsage 中设置“显示预算”，可查看个人消费进度。有个人消费进度时，状态栏显示其剩余比例；其余情况显示套餐主指标。
 
 ### Codex
 
-CodeUsage 按服务端实际返回的窗口显示 5 小时、7 天、月度等套餐内限额。Business 或 Enterprise 计划若返回个人上限或工作区 Credits，会另列在“额外 Credits”中。工作区 Credits 是可能由多位成员及受支持功能共用的余额，不是个人余额或团队总预算；应用不会根据缺失字段反推团队百分比。
+显示 5 小时、7 天、月度等套餐额度。Business 和 Enterprise 的个人上限、工作区余额列在“额外 Credits”中。
 
 ### Claude Code
 
-显示当前 Claude 账号的订阅额度，Claude 与 Claude Code 共用这些额度。Claude Team 通常按 seat 独立计量，并非团队共享池；普通 Claude Code OAuth 登录态不提供组织消费，因此 CodeUsage 不会推算金额或团队预算。
+显示当前 Claude 账号的 5 小时与 7 天订阅额度。Claude 与 Claude Code 共用这些额度。
 
 ### Kiro
 
-显示当前账号的月度套餐 Credits。仅在社交登录或 AWS Builder ID 登录方式支持、且接口返回尚未过期的已购额度时显示 Add-on；这不是对账号购买类型的独立核验。Enterprise overage 需要管理员侧报表或 AWS 配额数据，不能从个人接口可靠推算。
+显示月度套餐 Credits，以及社交登录或 AWS Builder ID 账号的有效已购 Add-on。
 
 ### Qoder
 
-安装了 Qoder CLI 时，CodeUsage 会优先通过 CLI 读取套餐 Credits、接口返回的 Add-on 与组织共享 Credits，不要求 Qoder IDE 保持运行；CLI 不可用时再尝试 Qoder IDE 本机服务。收到 `addOnQuota` 就显示 Add-on，不另行核验账号是否属于个人购买型。额外额度以 Credits 计量，不换算成美元，也不会从普通用户登录态推断管理员 OpenAPI 数据。
+优先通过已登录的 Qoder CLI 读取套餐 Credits、Add-on 和组织共享 Credits；也支持 Qoder IDE 本机服务。
 
-Qoder 用量接口的 `expiresAt` 表示当前套餐 Credits 的到期/清零边界，因此界面显示“到期”，不会把它无条件描述为下一次重置；续费后的新周期额度由 Qoder 服务端另行发放。
+套餐 Credits 按接口的 `expiresAt` 显示到期时间。
 
 ### Devin Desktop
 
-以只读方式读取客户端 SQLite 数据库中的当前登录态，再向客户端自身的官方服务查询额度。覆盖 Free、Pro、Max、Teams、Enterprise 的返回格式：日／周额度（遵循隐藏窗口标志）、个人或共享的额外消费余额、ACU 用量／上限、美元用量／上限及旧版 Prompt／Flow／加购 Credits。协议内 Credits 除以 100，额外消费微美元除以 1,000,000；无限额不推算百分比，加购 Credits 不标注月度重置。ACU、美元用量可与日／周额度同时显示；未返回用量时明确提示，不假设为零。当前仅 Pro 使用真实账号验证，其他计费模型使用响应样例测试覆盖。参见[官方套餐与用量说明](https://docs.devin.ai/desktop/accounts/usage)。桌面协议仍沿用 Windsurf 标识。
+读取客户端 SQLite 登录态，向官方服务查询日／周额度、额外消费余额、ACU、美元用量和 Credits。支持 Free、Pro、Max、Teams 和 Enterprise 的返回格式。
+
+协议内 Credits 除以 100，额外消费微美元除以 1,000,000。参见[官方套餐与用量说明](https://docs.devin.ai/desktop/accounts/usage)。
 
 ### DeepSeek Harness
 
-读取 `~/.dsh/.credentials.yaml`（设置 `DSH_HOME` 时使用该目录）。优先使用已保存的开放平台账号授权，其次使用 `refs.DEEPSEEK_API_KEY`，与 Harness 的账号模式保持一致。账号授权模式显示充值及赠金钱包；API Key 模式通过[官方余额接口](https://api-docs.deepseek.com/zh-cn/api/get-user-balance/)显示可用余额、赠金和充值余额。读取前校验文件所有者及仅所有者可读写权限；不支持的 YAML 格式会明确报错，不猜测凭据。
+读取 `~/.dsh/.credentials.yaml`（或 `$DSH_HOME/.credentials.yaml`）。优先使用开放平台账号授权，其次使用 `refs.DEEPSEEK_API_KEY`。账号授权模式显示充值和赠金钱包；API Key 模式通过[官方余额接口](https://api-docs.deepseek.com/zh-cn/api/get-user-balance/)显示可用、赠金和充值余额。
+
+### API 账户
+
+点击已归档列表下方居中的“添加 API 账户”按钮，在独立设置窗口中选择 DeepSeek、OpenAI、OpenRouter 或自定义接口，填写账户名称和 API Key。“测试查询”预览结果，“保存”添加账户。表单标签和控件按统一列宽对齐。同一平台可添加多个账户，卡片菜单支持编辑、删除和菜单栏显示开关。
+
+自定义接口填写完整的 HTTPS GET 地址，选择 Bearer 或 x-api-key 认证。配置余额、已用、总额 JSON 路径中的至少一项，例如 `data.balance`、`data.0.balance`，并设置单位和换算倍率。例如接口返回 `1250`，倍率填 `0.01`，显示值就是 `12.5`。修改地址或认证方式后重新填写密钥。
+
+所有预设共用“额度上限”和“每月更新日”配置；上限留空可清除。更新日支持 1–31 日，以 UTC 零点为边界，短月取当月最后一天。例如更新日为 17 日，12 月 1 日所在周期为 11 月 17 日至 12 月 17 日。已有 OpenAI 月预算会保留金额，更新日默认为 1 日。
+
+| 预设 | 周期计算 |
+| --- | --- |
+| OpenAI | 从配置的周期起点查询 Costs 和 Completions Usage，以额度上限减去消费计算剩余量；消费查询包含完整的当前 UTC 日。需要 Admin API Key。 |
+| DeepSeek | 选择 CNY 或 USD，以对应余额作为剩余额度，与配置上限计算进度；与 Harness 客户端账户独立。 |
+| OpenRouter | 优先使用服务端返回的 Key 额度窗口，否则在每月 1 日更新时使用 `usage_monthly`；其他更新日缺少匹配窗口时，周期值显示为暂无数据。 |
+| 自定义接口 | 使用配置的已用字段，或用额度上限与余额字段计算已用量；接口返回的用量周期应与所选更新日对应。 |
+
+卡片显示已用／上限、剩余额度、距重置时间和模型输入／输出 Token。
+
+所有 API Key 统一保存在本机钥匙串的一个条目中，可通过“钥匙串访问”管理：服务名 `com.van-fe.CodeUsage.api-accounts`，账户名 `api-key-vault-v1`。应用启动时自动请求已保存密钥的访问权限，随后使用内存缓存直到退出。新增、替换和删除密钥时同步更新缓存。旧账户密钥在读取时自动合并。
+
+账户配置保存在本机偏好设置。支持 macOS 13 Ventura 及更新系统，使用系统钥匙串。
+
+接口依据：[DeepSeek 余额](https://api-docs.deepseek.com/api/get-user-balance/)、[OpenAI Usage](https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/usage)、[OpenRouter 当前 Key](https://openrouter.ai/docs/api/api-reference/api-keys/get-current-api-key)。
 
 ## 订阅模拟模式
 
-模拟模式不会读取或覆盖真实账号数据，用于按订阅类型检查界面：
+模拟模式用于查看不同订阅类型的示例界面：
 
 ```bash
 open -a CodeUsage --args --subscription-simulation
@@ -139,37 +165,26 @@ Universal 构建同时支持：
 
 ### 签名与安全
 
-官方发布包已使用 Apple Developer ID 签名并完成 Apple 公证，可直接正常启动。建议仅从本项目的 [Releases](https://github.com/van-fe/code-usage/releases) 页面下载安装包。
+官方发布包使用 Apple Developer ID 签名和 Apple 公证。安装包见本项目的 [Releases](https://github.com/van-fe/code-usage/releases) 页面下载安装包。
 
 ## 数据来源与隐私
 
-CodeUsage 只在本机读取现有登录状态，并向各工具自己的用量接口发起请求：
+| 工具 | 本机数据来源 |
+| --- | --- |
+| Codex | `codex app-server` 的 `account/rateLimits/read` |
+| Cursor | 客户端状态数据库和钥匙串中的 `Cursor Safe Storage` |
+| Claude Code | Claude Code 保存的 OAuth 登录态 |
+| Kiro | IDE 或 CLI 登录记录 |
+| Qoder | CLI 用量接口或 IDE 本机 JSON-RPC 服务 |
+| Devin Desktop | 客户端 SQLite 登录态 |
+| DeepSeek Harness | `~/.dsh/.credentials.yaml` 或 `$DSH_HOME/.credentials.yaml` |
+| API 账户 | CodeUsage 的统一钥匙串条目 |
 
-- **Codex**：启动本机 `codex app-server`，调用 `account/rateLimits/read`；不读取 `~/.codex/auth.json`。
-- **Cursor**：只读 Cursor 本机状态数据库取得现有登录态。加密凭据通过 macOS 钥匙串中的 `Cursor Safe Storage` 在本机解密；详见下方的凭据与缓存说明。
-- **Claude Code**：读取 Claude Code 已保存的 OAuth 登录态。刷新令牌只用于内存中的会话续期，不写回磁盘。
-- **Kiro**：读取 Kiro IDE 或 CLI 的本机登录记录。受支持的社交登录过期时，会使用已有 refresh token 续期，并把新凭证保存回 Kiro 原有的凭证文件或 CLI 数据库；不读取设备注册密钥或浏览器 Cookie。
-- **Qoder**：优先调用已登录的 Qoder CLI 的本机用量控制接口；CLI 不可用时，才通过所有者和权限校验后的 `.info.json` 与 Unix Socket 调用 Qoder IDE 的 JSON-RPC。认证由 Qoder 处理，CodeUsage 不读取、解密或保存 Qoder token。
+用量请求发往对应工具的服务或账户配置的接口。Cursor 凭据在本机解密，登录令牌缓存在应用内存中。
 
-- **Devin Desktop**：只读客户端本机 SQLite 数据库中的登录态，向固定的官方用量接口查询；桌面协议仍沿用 Windsurf 标识。
-- **DeepSeek Harness**：读取 `~/.dsh/.credentials.yaml`（或 `$DSH_HOME/.credentials.yaml`），优先使用开放平台账号授权，其次使用 `refs.DEEPSEEK_API_KEY`；读取前校验文件所有者与仅所有者可访问权限。
+系统小组件读取本机 App Group 用量快照。iCloud 同步默认关闭，开启后将工具名称、套餐、用量、金额和刷新时间同步到用户的 CloudKit 私有数据库。
 
-凭据保留在客户端原有存储中，不写入日志，只发送到固定的官方接口，并拒绝重定向。小组件和 iOS 只接收显示数据；没有总额度的余额在菜单栏显示实际金额，不推算剩余百分比。
-
-CodeUsage 没有自建后端，也不包含遥测。系统小组件只读取本机 App Group 快照，其中仅包含工具名称、套餐名称、用量指标、百分比、金额/数量、旧数据状态与刷新时间。iCloud 同步默认关闭；用户主动开启后，只把工具名称、套餐名称、用量指标、百分比、金额/数量和刷新时间写入用户自己的 CloudKit 私有数据库。访问令牌、刷新令牌、Cookie、本机数据库、文件路径、原始命令输出和服务端原始响应均不会进入这两种快照。Cursor 与 Kiro 的部分客户端协议不是公开稳定 API；字段变化时，应用会尽量保留其它可用指标并显示明确错误。
-
-### Cursor 凭据与钥匙串访问
-
-**为什么现在需要钥匙串权限？** Cursor 改变了登录令牌的本地保存方式：旧格式在状态数据库中保存明文令牌，新格式则使用 Electron 的安全存储加密令牌，并以 `cursor-safe-storage:v1:` 格式保存。在 macOS 上，解密所需的密钥由 Cursor 保存在钥匙串的 `Cursor Safe Storage` 项目中。CodeUsage 需要用现有登录令牌向 Cursor 查询用量，因此适配新格式时必须读取这个项目，在本机完成解密。直接把数据库中的加密内容当作令牌发送，会导致认证失败，即使 Cursor 已经登录，也可能被误报为“未登录／登录过期”。
-
-因此，macOS 可能提示 CodeUsage 请求访问 `Cursor Safe Storage`，尤其是在首次使用或应用签名变化后。这项访问用于读取 Cursor 已有的登录态，不要求你向 CodeUsage 提供 Cursor 密码。仍使用旧版明文存储格式时，不需要通过钥匙串解密。
-
-- **解密仅在本机进行**：`Cursor Safe Storage` 中的密钥仅用于在这台 Mac 上解密 Cursor 已保存的凭据。该密钥和本地凭据数据库不会上传到任何服务器。
-- **令牌仅缓存在进程内存中**：解密后的访问令牌和刷新令牌只保存在运行中的应用内存里。每次刷新用量会比较本地凭据的当前值；未变化时直接复用缓存，不访问钥匙串。凭据或账号变化、认证失败时使缓存失效并重新读取；退出应用后缓存丢弃。比较的是凭据值，因此 Cursor 数据库中其他数据的写入不会触发钥匙串访问。
-- **用于 Cursor 官方认证的网络请求**：访问令牌仅通过 HTTPS 发往 Cursor 官方 `api2.cursor.sh` 和 `cursor.com` 的用量、套餐接口；需要续期时，刷新令牌会发往 `https://api2.cursor.sh/oauth/token`。访问令牌和刷新令牌仅用于以上官方认证请求；钥匙串解密密钥和本地数据库不会通过这些请求传输。
-- **不导出凭据**：CodeUsage 不把这些令牌另存到自己的文件中，也不写回 Cursor 数据库；解密密钥不保留在令牌缓存中。凭据不会写入 CodeUsage 日志、小组件快照或 iCloud 用量快照。可选的 iCloud 同步仅传输上文列出的裁剪后用量数据。
-
-代码可供审查：[Cursor 凭据读取、内存缓存、解密与官方接口请求](Sources/CodeUsage/CursorProvider.swift)、[缓存回归测试](Scripts/SelfTest.swift)、[iCloud 快照字段](Sources/CodeUsage/CloudSync.swift)。
+API 账户在启动时自动请求钥匙串访问；Cursor／Claude 的授权入口位于卡片菜单。
 
 ## 从源码构建
 
@@ -217,7 +232,7 @@ GitHub Actions、Release Please 自动版本维护，以及“Apple 凭证只保
 
 ```text
 CodeUsage/
-├── Sources/CodeUsage/   # SwiftUI 界面、状态栏控制与各工具用量 Provider
+├── Sources/CodeUsage/   # SwiftUI 界面、状态栏、客户端/API Provider 与周期计算
 ├── Assets/              # 应用图标、工具图标和 DMG 背景
 ├── Scripts/             # 测试、单架构、Universal、DMG 与源码打包脚本
 ├── dist/                # 当前架构的 App 与 DMG（不提交到 Git）
@@ -234,14 +249,6 @@ CodeUsage/
 ### 安装了工具但没有显示
 
 确认对应工具已经登录，然后点击面板右上角刷新。检测到 CLI 未登录或登录过期时，卡片会显示对应登录命令并提供复制按钮；登录完成后刷新即可。Qoder 如果只安装了 IDE，需要保持 Qoder IDE 正在运行。
-
-### 为什么 Cursor 的综合、Auto 和 API 进度不能相加？
-
-旧计费方式下，这些百分比是不同口径的进度，不是可相加的消费金额。新 Team 计费方式改为显示个人基础套餐额度和第三方模型进度，不把 Auto 百分比当作 Auto 请求用量。
-
-### 为什么没有显示团队总预算？
-
-CodeUsage 只展示当前登录态能够可靠读取的数据。若服务端没有返回团队预算或组织消费权限，应用不会通过个人数据猜测团队额度。
 
 ## 第三方说明
 

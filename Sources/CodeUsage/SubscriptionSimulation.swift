@@ -46,6 +46,10 @@ enum SubscriptionSimulation {
             snapshots = []
         }
         snapshots += [
+            ProviderSnapshot(provider: .openai, planName: "API Demo", metrics: [
+                UsageMetric(id: "monthly_cost", title: "本月组织消费", usedPercent: 0, deadlineAt: nil,
+                            value: .quantity(used: 12.5, limit: nil, remaining: nil, unit: "USD"), showsProgress: false)
+            ], fetchedAt: now, note: "示例数据", subscriptionCategory: category),
             devinSnapshot(for: normalized, now: now),
             ProviderSnapshot(provider: .deepseek, planName: "Harness Demo", metrics: [
                 UsageMetric(id: "balance_CNY", title: "可用余额", usedPercent: 0, deadlineAt: nil,
@@ -124,7 +128,7 @@ enum SubscriptionSimulation {
                         group: .included
                     )
                 ],
-                note: "仅显示服务端实际返回的免费额度窗口"
+                note: nil
             ),
             snapshot(
                 .cursor,
@@ -138,7 +142,7 @@ enum SubscriptionSimulation {
                     reset: now.addingTimeInterval(12 * 24 * 60 * 60),
                     duration: 14 * 24 * 60 * 60
                 ),
-                note: "免费方案只显示接口实际返回的有限用量，不硬编码额度"
+                note: nil
             ),
             snapshot(
                 .claude,
@@ -259,7 +263,7 @@ enum SubscriptionSimulation {
                         group: .included
                     )
                 ],
-                note: "Claude 与 Claude Code 共用套餐额度"
+                note: nil
             ),
             snapshot(
                 .kiro,
@@ -358,7 +362,7 @@ enum SubscriptionSimulation {
                         group: .credits
                     )
                 ],
-                note: "只显示当前成员可读取的额度，不推算整个工作区消费"
+                note: nil
             ),
             snapshot(
                 .cursor,
@@ -415,7 +419,7 @@ enum SubscriptionSimulation {
                         group: .included
                     )
                 ],
-                note: "显示当前成员额度；组织统计需要管理员权限"
+                note: nil
             ),
             snapshot(
                 .kiro,
@@ -433,7 +437,7 @@ enum SubscriptionSimulation {
                         group: .included
                     )
                 ],
-                note: "Kiro 未提供团队共享 Credits；这里只显示当前成员"
+                note: nil
             ),
             snapshot(
                 .qoder,
@@ -470,7 +474,7 @@ enum SubscriptionSimulation {
                         group: .organizationShared
                     )
                 ],
-                note: "共享额度显示的是当前成员已用量和可用上限，不代表组织总池"
+                note: nil
             )
         ]
     }
@@ -499,7 +503,7 @@ enum SubscriptionSimulation {
                         showsProgress: false
                     )
                 ],
-                note: "由组织统一结算；没有固定上限时不显示剩余百分比"
+                note: nil
             ),
             snapshot(
                 .cursor,
@@ -532,7 +536,7 @@ enum SubscriptionSimulation {
                         value: .usd(usedCents: 4_240_000, limitCents: 10_000_000)
                     )
                 ],
-                note: "组织数据仅在当前登录态实际返回这些字段时展示"
+                note: nil
             ),
             snapshot(
                 .claude,
@@ -550,7 +554,7 @@ enum SubscriptionSimulation {
                         showsProgress: false
                     )
                 ],
-                note: "按量计费由组织结算；普通成员看不到组织总消费"
+                note: nil
             ),
             snapshot(
                 .kiro,
@@ -568,7 +572,7 @@ enum SubscriptionSimulation {
                         group: .included
                     )
                 ],
-                note: "仅显示当前成员 Credits；不伪造组织总用量"
+                note: nil
             ),
             snapshot(
                 .qoder,
@@ -586,7 +590,7 @@ enum SubscriptionSimulation {
                         group: .organizationShared
                     )
                 ],
-                note: "企业席位使用组织共享 Credits"
+                note: nil
             )
         ]
     }

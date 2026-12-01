@@ -41,11 +41,424 @@ struct SelfTest {
         try qoderBinarySelectionRejectsExecutableDirectories()
         qoderInstallationRecognizesOverrides()
         try devinCoversPlanBillingModels()
+        try apiCycleDatesAndProviderAllowances()
+        try keychainInteractionIsScoped()
+        try apiKeysShareVaultAndMigrateSafely()
+        try apiAccountCredentialsReadOnce()
+        try apiAccountsMigrateAndPreserveCorruptSettings()
+        try apiAccountCustomMappingAndIsolation()
+        try openAIReportsAndCredentials()
+        try await openAIPaginatesAndHandlesFailures()
         try clientProvidersMapUsage()
         try clientProvidersValidateCredentialsAndRequests()
         subscriptionSimulationBuildsFourCategories()
         suggestedUsageTracksElapsedWindow()
         print("CodeUsage mapper tests passed")
+    }
+
+    private static func keychainInteractionIsScoped() throws {
+        enum FixtureError: Error { case denied }
+        var allowed = true
+        var changes: [Bool] = []
+        let result = try KeychainAccess.perform(false, get: { allowed }, set: {
+            allowed = $0; changes.append($0)
+        }, operation: {
+            precondition(!allowed)
+            return 42
+        })
+        precondition(result == 42 && allowed && changes == [false, true])
+        allowed = false
+        do {
+            try KeychainAccess.perform(true, get: { allowed }, set: { allowed = $0 }, operation: {
+                precondition(allowed)
+                throw FixtureError.denied
+            })
+            preconditionFailure("Expected authorization failure")
+        } catch FixtureError.denied { precondition(!allowed) }
+        var attemptedRead = false
+        do {
+            try KeychainAccess.perform(false, get: { true }, set: { _ in throw FixtureError.denied }, operation: {
+                attemptedRead = true
+            })
+            preconditionFailure("Must not read when interaction cannot be disabled")
+        } catch FixtureError.denied { precondition(!attemptedRead) }
+    }
+
+    private static func apiCycleDatesAndProviderAllowances() throws {
+        func date(_ value: String) -> Date { ISO8601DateFormatter().date(from: value)! }
+        var account = APIAccount(preset: .openai)
+        account.monthlyBudget = 200
+        account.cycleResetDay = 17
+        let now = date("2026-12-01T10:00:00Z")
+        let period = account.cycleInterval(at: now)
+        precondition(period.start == date("2026-11-17T00:00:00Z"))
+        precondition(period.end == date("2026-12-17T00:00:00Z"))
+        precondition(account.cycleInterval(at: period.end).start == period.end)
+        precondition(account.cycleInterval(at: period.end).end == date("2027-01-17T00:00:00Z"))
+        account.cycleResetDay = 31
+        let february = account.cycleInterval(at: date("2026-02-20T00:00:00Z"))
+        precondition(february.start == date("2026-01-31T00:00:00Z") && february.end == date("2026-02-28T00:00:00Z"))
+        let march = account.cycleInterval(at: date("2026-03-01T00:00:00Z"))
+        precondition(march.start == february.end && march.end == date("2026-03-31T00:00:00Z"))
+        precondition(account.cycleInterval(at: date("2028-02-10T00:00:00Z")).end == date("2028-02-29T00:00:00Z"))
+        account.cycleResetDay = 17
+        let cost = try OpenAIProvider.costMetrics([.init(amount: .init(value: 4.93, currency: "usd"))], budget: nil)
+        let openAI = ProviderSnapshot(provider: .openai, planName: "API", metrics: cost, fetchedAt: now, note: nil)
+        let allowance = try APICycleAllowance.apply(to: openAI, account: account, now: now)
+        precondition(allowance.primaryMetric?.id == "cycle_allowance")
+        precondition(abs(allowance.metrics[0].remainingPercent - 97.535) < 0.000001)
+        precondition(allowance.metrics[0].deadlineAt == period.end)
+        guard case .quantity(let used?, let limit?, let remaining?, let unit) = allowance.metrics[0].value else { preconditionFailure("Missing allowance values") }
+        precondition(used == 4.93 && limit == 200 && abs(remaining - 195.07) < 0.000001 && unit == "USD")
+        var decoded = try JSONDecoder().decode(APIAccount.self, from: JSONEncoder().encode(account))
+        precondition(decoded == account)
+        let encoded = try JSONEncoder().encode(account)
+        var legacy = try JSONSerialization.jsonObject(with: encoded) as! [String: Any]
+        legacy.removeValue(forKey: "cycleResetDay")
+        decoded = try JSONDecoder().decode(APIAccount.self, from: JSONSerialization.data(withJSONObject: legacy))
+        precondition(decoded.updateDay == 1 && decoded.monthlyBudget == 200)
+        var deepseek = APIAccount(preset: .deepseek)
+        deepseek.monthlyBudget = 100
+        deepseek.cycleResetDay = 15
+        let balance = try DeepSeekProvider.mapAPI(data: Data("{\"is_available\":true,\"balance_infos\":[{\"currency\":\"CNY\",\"total_balance\":\"80\",\"granted_balance\":\"10\",\"topped_up_balance\":\"70\"}]}".utf8))
+        let wallet = try APICycleAllowance.apply(to: balance, account: deepseek, now: now)
+        precondition(wallet.metrics[0].usedPercent == 20)
+        precondition(wallet.metrics[0].deadlineAt == date("2026-12-15T00:00:00Z"))
+        precondition(wallet.metrics[0].value == .quantity(used: 20, limit: 100, remaining: 80, unit: "CNY"))
+        var custom = APIAccount(preset: .custom)
+        custom.name = "Fixture"
+        custom.endpoint = "https://usage.example.com/report"
+        custom.usedPath = "data.used"
+        custom.remainingPath = ""
+        custom.monthlyBudget = 50
+        custom.cycleResetDay = 20
+        let response = try APIAccountProvider.mapCustom(data: Data("{\"data\":{\"used\":10}}".utf8), account: custom)
+        let customAllowance = try APICycleAllowance.apply(to: response, account: custom, now: now)
+        precondition(customAllowance.metrics[0].value == .quantity(used: 10, limit: 50, remaining: 40, unit: "USD"))
+        var router = APIAccount(preset: .openrouter)
+        router.monthlyBudget = 100
+        let usage = try APIAccountProvider.mapOpenRouter(data: Data("{\"data\":{\"usage\":250,\"usage_monthly\":12.5,\"limit\":null,\"limit_remaining\":null}}".utf8))
+        let routerAllowance = try APICycleAllowance.apply(to: usage, account: router, now: now)
+        precondition(routerAllowance.metrics[0].usedPercent == 12.5)
+        router.cycleResetDay = 20
+        let unknownPeriod = try APICycleAllowance.apply(to: usage, account: router, now: now)
+        precondition(unknownPeriod.metrics[0].value == nil && !unknownPeriod.metrics[0].showsProgress)
+        for invalid in [0, 32] {
+            account.cycleResetDay = invalid
+            do { _ = try account.validated(); preconditionFailure("Invalid reset day accepted") }
+            catch is UsageError { }
+        }
+    }
+
+    private static func apiAccountsMigrateAndPreserveCorruptSettings() throws {
+        let defaults = APIAccountTestDefaults()
+        let loadedEmpty = try APIAccountArchive.load(defaults: defaults)
+        precondition(loadedEmpty.isEmpty)
+        defaults.values["openai.api.configured.v1"] = true
+        defaults.values["openai.api.monthlyBudget.v1"] = 20.0
+        let migrated = try APIAccountArchive.load(defaults: defaults)
+        precondition(migrated.count == 1 && migrated[0].id == APIAccount.legacyOpenAIID)
+        precondition(migrated[0].preset == .openai && migrated[0].monthlyBudget == 20)
+        let reloaded = try APIAccountArchive.load(defaults: defaults)
+        precondition(reloaded == migrated)
+        defaults.values[APIAccount.storageKey] = Data("invalid-settings".utf8)
+        do { _ = try APIAccountArchive.load(defaults: defaults); preconditionFailure("Corrupt settings ignored") }
+        catch { precondition(defaults.data(forKey: APIAccount.storageKey) == Data("invalid-settings".utf8)) }
+        defaults.values[APIAccount.storageKey] = try JSONEncoder().encode([migrated[0], migrated[0]])
+        do { _ = try APIAccountArchive.load(defaults: defaults); preconditionFailure("Duplicate account identifiers accepted") }
+        catch is UsageError { }
+        defaults.values[APIAccount.storageKey] = try JSONEncoder().encode([APIAccount]())
+        let deleted = try APIAccountArchive.load(defaults: defaults)
+        precondition(deleted.isEmpty)
+    }
+
+    private static func apiKeysShareVaultAndMigrateSafely() throws {
+        enum FixtureError: Error { case denied }
+        func check(_ condition: Bool) { precondition(condition) }
+        let first = UUID(), second = APIAccount.legacyOpenAIID
+        var data: Data?
+        var reads = 0, writes = 0
+        var legacy: [UUID: String] = [first: "fixture-first", second: "sk-admin-fixture-second"]
+        var removed: Set<UUID> = []
+        func makeVault() -> APIKeyVault {
+            APIKeyVault(load: { _ in reads += 1; return data }, write: { value, _ in
+                writes += 1; data = value
+            }, legacyRead: { id, _ in
+                guard let key = legacy[id] else { throw FixtureError.denied }
+                return key
+            }, legacyDelete: { removed.insert($0); legacy.removeValue(forKey: $0) })
+        }
+        let vault = makeVault()
+        check(try vault.read(for: first) == "fixture-first")
+        check(try vault.read(for: second) == "sk-admin-fixture-second")
+        precondition(reads == 1 && writes == 2 && removed == [first, second] && legacy.isEmpty)
+        let restarted = makeVault()
+        for _ in 0..<10 {
+            check(try restarted.read(for: first) == "fixture-first")
+            check(try restarted.read(for: second) == "sk-admin-fixture-second")
+        }
+        precondition(reads == 2) // One shared Keychain read, regardless of account count.
+        try restarted.save("fixture-replaced", for: first)
+        check(try restarted.read(for: second) == "sk-admin-fixture-second")
+        try restarted.delete(for: first)
+        legacy[first] = "fixture-stale-protected-record"
+        let afterDeletion = makeVault()
+        do { _ = try afterDeletion.read(for: first); preconditionFailure("Deleted key resurrected") }
+        catch is UsageError { }
+        check(try afterDeletion.read(for: second) == "sk-admin-fixture-second")
+
+        var deniedReads = 0
+        let denied = APIKeyVault(load: { interactive in
+            deniedReads += 1
+            if !interactive { throw FixtureError.denied }
+            return data
+        }, write: { _, _ in preconditionFailure("Unexpected write") },
+           legacyRead: { _, _ in preconditionFailure("Must not enumerate old keys after vault denial") }, legacyDelete: { _ in })
+        for id in [first, second, UUID()] {
+            do { _ = try denied.read(for: id); preconditionFailure("Denied read succeeded") }
+            catch FixtureError.denied { }
+        }
+        precondition(deniedReads == 1)
+        do { _ = try denied.read(for: second, allowInteraction: true); preconditionFailure("Denied access retried") }
+        catch FixtureError.denied { }
+        precondition(deniedReads == 1)
+
+        var startupReads = 0
+        let startup = APIKeyVault(load: { interactive in
+            precondition(interactive); startupReads += 1; return data
+        }, write: { _, _ in preconditionFailure("Unexpected write") },
+           legacyRead: { _, _ in preconditionFailure("Unexpected legacy read") }, legacyDelete: { _ in })
+        let initial = startup.readAtStartup([second])
+        check(try initial[second]!.get() == "sk-admin-fixture-second")
+        for _ in 0..<10 {
+            check(try startup.read(for: second) == "sk-admin-fixture-second")
+            check(try startup.read(for: second, allowInteraction: true) == "sk-admin-fixture-second")
+        }
+        precondition(startupReads == 1)
+        var canceledReads = 0
+        let canceled = APIKeyVault(load: { interactive in
+            precondition(interactive); canceledReads += 1; throw FixtureError.denied
+        }, write: { _, _ in preconditionFailure("Unexpected write") },
+           legacyRead: { _, _ in preconditionFailure("Unexpected legacy read") }, legacyDelete: { _ in })
+        _ = canceled.readAtStartup([first, second])
+        _ = canceled.readAtStartup([first, second])
+        precondition(canceledReads == 1)
+
+
+        var removedOnFailure = false
+        var migrationReads = 0
+        let failedMigration = APIKeyVault(load: { _ in nil }, write: { _, _ in throw FixtureError.denied },
+            legacyRead: { _, interactive in precondition(!interactive); migrationReads += 1; return "fixture-readable" },
+            legacyDelete: { _ in removedOnFailure = true })
+        check(try failedMigration.read(for: first) == "fixture-readable")
+        check(try failedMigration.read(for: first, allowInteraction: true) == "fixture-readable")
+        precondition(!removedOnFailure && migrationReads == 1)
+        var rejectedWrites = 0
+        let rejectedSave = APIKeyVault(load: { _ in data }, write: { _, _ in
+            rejectedWrites += 1; throw FixtureError.denied
+        }, legacyRead: { _, _ in preconditionFailure("Unexpected legacy access") }, legacyDelete: { _ in
+            preconditionFailure("Legacy key removed before a successful write")
+        })
+        do { try rejectedSave.save("fixture-uncommitted", for: second); preconditionFailure("Failed save accepted") }
+        catch FixtureError.denied { }
+        check(try rejectedSave.read(for: second) == "sk-admin-fixture-second")
+        precondition(rejectedWrites == 1)
+        let corrupt = APIKeyVault(load: { _ in Data("invalid-payload".utf8) },
+            write: { _, _ in preconditionFailure("Corrupt vault overwritten") },
+            legacyRead: { _, _ in preconditionFailure("Corrupt vault bypassed") }, legacyDelete: { _ in })
+        do { try corrupt.save("fixture-new", for: UUID()); preconditionFailure("Corrupt payload accepted") }
+        catch is DecodingError { }
+    }
+
+    private static func apiAccountCredentialsReadOnce() throws {
+        var startupCache = APIAccountCredentialCache()
+        let startupID = UUID()
+        var startupRequests = 0
+        for _ in 0..<2 {
+            startupCache.loadAtStartup([startupID]) { _ in
+                startupRequests += 1
+                return [startupID: .success("fixture-startup")]
+            }
+        }
+        let startupKey = try startupCache.read(for: startupID) { _ in preconditionFailure("Startup key re-read") }
+        precondition(startupRequests == 1 && startupKey == "fixture-startup")
+        var cache = APIAccountCredentialCache()
+        let first = UUID()
+        let second = UUID()
+        var reads = 0
+        for _ in 0..<10 {
+            let value = try cache.read(for: first) { _ in reads += 1; return "fixture-first" }
+            precondition(value == "fixture-first")
+        }
+        precondition(reads == 1)
+        for _ in 0..<10 {
+            do {
+                _ = try cache.read(for: second) { _ in reads += 1; throw UsageError.requestFailed("Fixture Keychain denied") }
+                preconditionFailure("Denied read accepted")
+            } catch is UsageError { }
+        }
+        precondition(reads == 2)
+        cache.allowRetry()
+        let retried = try cache.read(for: second) { _ in reads += 1; return "fixture-second" }
+        precondition(retried == "fixture-second" && reads == 3)
+        cache.remember("fixture-replacement", for: first)
+        let replacement = try cache.read(for: first) { _ in preconditionFailure("Saved key was read again") }
+        precondition(replacement == "fixture-replacement")
+        cache.remove(for: first)
+        let reloaded = try cache.read(for: first) { _ in reads += 1; return "fixture-reloaded" }
+        precondition(reloaded == "fixture-reloaded" && reads == 4)
+    }
+
+    private static func apiAccountCustomMappingAndIsolation() throws {
+        var account = APIAccount(preset: .custom)
+        account.name = "Fixture account"
+        account.endpoint = "https://usage.example.com/report?period=month"
+        account.remainingPath = "data.0.remaining"
+        account.usedPath = "data.0.used"
+        account.limitPath = "data.0.total"
+        account.multiplier = 0.01
+        let data = Data("{\"data\":[{\"remaining\":\"750\",\"used\":250,\"total\":1000}]}".utf8)
+        let snapshot = try APIAccountProvider.mapCustom(data: data, account: account)
+        precondition(snapshot.metrics[0].value == .quantity(used: 2.5, limit: 10, remaining: 7.5, unit: "USD"))
+        precondition(snapshot.metrics[0].usedPercent == 25)
+        account.usedPath = ""
+        let inferred = try APIAccountProvider.mapCustom(data: data, account: account)
+        precondition(inferred.metrics[0].usedPercent == 25)
+        account.limitPath = ""
+        let balanceOnly = try APIAccountProvider.mapCustom(data: data, account: account)
+        precondition(!balanceOnly.metrics[0].showsProgress)
+        precondition(balanceOnly.metrics[0].value == .quantity(used: nil, limit: nil, remaining: 7.5, unit: "USD"))
+        let zero = try APIAccountProvider.mapCustom(data: Data("{\"status\":0,\"error\":null,\"data\":[{\"remaining\":0}]}".utf8), account: account)
+        precondition(zero.metrics[0].value == .quantity(used: nil, limit: nil, remaining: 0, unit: "USD"))
+        for invalid in ["{\"data\":[]}", "{\"data\":[{\"remaining\":true}]}",
+                        "{\"data\":[{\"remaining\":null}]}", "{\"data\":[{\"remaining\":\"NaN\"}]}",
+                        "{\"success\":false,\"data\":[{\"remaining\":0}]}",
+                        "{\"error\":\"denied\",\"data\":[{\"remaining\":0}]}"] {
+            do { _ = try APIAccountProvider.mapCustom(data: Data(invalid.utf8), account: account); preconditionFailure("Malformed balance accepted") }
+            catch is UsageError { }
+        }
+        for endpoint in ["http://usage.example.com/report", "https://user:pass@usage.example.com/report",
+                         "https://usage.example.com/report?api_key=fixture", "https://usage.example.com/report#fragment"] {
+            do { _ = try APIAccount.endpointURL(endpoint); preconditionFailure("Unsafe endpoint accepted") }
+            catch is UsageError { }
+        }
+        account.header = .xAPIKey
+        let request = try APIAccountProvider.request(account, key: "fixture-key-only")
+        precondition(request.httpMethod == "GET")
+        precondition(request.value(forHTTPHeaderField: "x-api-key") == "fixture-key-only")
+        precondition(request.value(forHTTPHeaderField: "Authorization") == nil)
+        precondition(!request.url!.absoluteString.contains("fixture-key-only"))
+        let encoded = try JSONEncoder().encode([account])
+        precondition(!String(decoding: encoded, as: UTF8.self).contains("fixture-key-only"))
+        let restored = try JSONDecoder().decode([APIAccount].self, from: encoded)
+        precondition(restored == [account])
+        var second = APIAccount(preset: .custom)
+        second.name = account.name
+        precondition(second.id != account.id && second.displayID != account.displayID)
+        let cloud = CloudUsageSnapshot(snapshot: snapshot, providerID: account.displayID, name: account.name)
+        let cloudText = String(decoding: try cloud.encoded(), as: UTF8.self)
+        precondition(cloud.provider == account.displayID && !cloudText.contains("usage.example.com") && !cloudText.contains("fixture-key-only"))
+        let unlimited = try APIAccountProvider.mapOpenRouter(data: Data("{\"data\":{\"usage\":2.5,\"limit\":null,\"limit_remaining\":null}}".utf8))
+        precondition(unlimited.metrics.count == 1 && !unlimited.metrics[0].showsProgress)
+        let capped = try APIAccountProvider.mapOpenRouter(data: Data("{\"data\":{\"usage\":25,\"limit\":10,\"limit_remaining\":7}}".utf8))
+        precondition(capped.metrics[0].usedPercent == 30)
+        precondition(capped.metrics[1].value == .quantity(used: 25, limit: nil, remaining: nil, unit: "USD"))
+    }
+
+    private static func openAIPaginatesAndHandlesFailures() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [OpenAIReportProtocol.self]
+        let http = ProviderHTTPClient(session: URLSession(configuration: configuration))
+        let provider = OpenAIProvider(http: http, readKey: { "fixture-only" })
+        let now = ISO8601DateFormatter().date(from: "2026-12-02T12:00:00Z")!
+        for scenario in ["complete", "cycle-period", "tokens-denied", "repeated-cursor", "costs-denied"] {
+            OpenAIReportProtocol.scenario = scenario
+            do {
+                let period: DateInterval? = scenario == "cycle-period" ? DateInterval(
+                    start: ISO8601DateFormatter().date(from: "2026-11-17T00:00:00Z")!,
+                    end: ISO8601DateFormatter().date(from: "2026-12-17T00:00:00Z")!) : nil
+                let snapshot = try await provider.fetch(budget: 10, period: period, now: now)
+                precondition(scenario == "complete" || scenario == "cycle-period" || scenario == "tokens-denied")
+                precondition(snapshot.metrics[0].value == .quantity(used: 5, limit: 10, remaining: nil, unit: "USD"))
+                precondition(snapshot.metrics[0].usedPercent == 50)
+                if scenario == "complete" || scenario == "cycle-period" {
+                    precondition(snapshot.metrics.count == 3)
+                    precondition(snapshot.metrics[1].value == .quantity(used: 150, limit: nil, remaining: nil, unit: "tokens"))
+                } else {
+                    precondition(snapshot.metrics.count == 1)
+                    precondition(snapshot.note?.contains("Token") == true)
+                }
+            } catch let error as UsageError {
+                precondition(scenario == "repeated-cursor" || scenario == "costs-denied")
+                precondition(error.requiresSignIn == (scenario == "costs-denied"))
+            }
+        }
+    }
+
+    private static func openAIReportsAndCredentials() throws {
+        let data = Data("""
+        {"data":[{"results":[{"amount":{"value":1.25,"currency":"usd"}},{"amount":{"value":2.5,"currency":"usd"}}]}],"has_more":false,"next_page":null}
+        """.utf8)
+        let page = try OpenAIProvider.decodePage(data, as: OpenAIProvider.Cost.self)
+        let costs = page.data.flatMap(\.results)
+        let withoutBudget = try OpenAIProvider.costMetrics(costs, budget: nil)[0]
+        precondition(!withoutBudget.showsProgress)
+        precondition(withoutBudget.value == .quantity(used: 3.75, limit: nil, remaining: nil, unit: "USD"))
+        let budget = try OpenAIProvider.costMetrics(costs, budget: 5)[0]
+        precondition(budget.usedPercent == 75 && budget.showsProgress)
+        let empty = try OpenAIProvider.costMetrics([], budget: nil)[0]
+        precondition(empty.value == nil && !empty.showsProgress)
+        let emptyBudget = try OpenAIProvider.costMetrics([], budget: 200)[0]
+        precondition(emptyBudget.value == nil && !emptyBudget.showsProgress)
+        let reported = try OpenAIProvider.costMetrics([.init(amount: .init(value: 4.93, currency: "usd"))], budget: 200)[0]
+        precondition(abs(reported.remainingPercent - 97.535) < 0.000001)
+        precondition(Int(reported.remainingPercent.rounded()) == 98)
+        let explicitZero = try OpenAIProvider.costMetrics([.init(amount: .init(value: 0, currency: "usd"))], budget: 200)[0]
+        precondition(explicitZero.showsProgress && explicitZero.remainingPercent == 100)
+        let tokens = try OpenAIProvider.decodePage(Data("""
+        {"data":[{"results":[{"input_tokens":100,"output_tokens":20},{"input_tokens":50,"output_tokens":10}]}],"has_more":false}
+        """.utf8), as: OpenAIProvider.Completion.self)
+        let metrics = try OpenAIProvider.tokenMetrics(tokens.data.flatMap(\.results))
+        precondition(metrics[0].value == .quantity(used: 150, limit: nil, remaining: nil, unit: "tokens"))
+        precondition(metrics[1].value == .quantity(used: 30, limit: nil, remaining: nil, unit: "tokens"))
+        for invalid in ["{}", "{\"data\":[],\"has_more\":null}", "{\"data\":[{\"results\":[{\"amount\":{\"value\":null,\"currency\":\"usd\"}}]}],\"has_more\":false}"] {
+            do { _ = try OpenAIProvider.decodePage(Data(invalid.utf8), as: OpenAIProvider.Cost.self); preconditionFailure("Malformed cost report accepted") }
+            catch is UsageError { }
+        }
+        do {
+            _ = try OpenAIProvider.costMetrics([.init(amount: .init(value: 1, currency: "eur"))], budget: nil)
+            preconditionFailure("Wrong currency accepted")
+        } catch is UsageError { }
+        do {
+            _ = try OpenAIProvider.tokenMetrics([.init(input_tokens: Int64.max, output_tokens: 0), .init(input_tokens: 1, output_tokens: 0)])
+            preconditionFailure("Token overflow accepted")
+        } catch is UsageError { }
+        let key = try OpenAIKeychain.validated("  sk-admin-fixture-only  ")
+        precondition(key == "sk-admin-fixture-only")
+        for invalid in ["", "sk-proj-fixture-only", "sk-admin-a\nb", "sk-admin- "] {
+            do { _ = try OpenAIKeychain.validated(invalid); preconditionFailure("Invalid admin key accepted") }
+            catch is UsageError { }
+        }
+        let now = ISO8601DateFormatter().date(from: "2026-12-01T00:01:00Z")!
+        let interval = OpenAIProvider.monthInterval(now: now)
+        precondition(ISO8601DateFormatter().string(from: interval.start) == "2026-12-01T00:00:00Z")
+        precondition(ISO8601DateFormatter().string(from: interval.end) == "2027-01-01T00:00:00Z")
+        precondition(ISO8601DateFormatter().string(from: OpenAIProvider.costQueryEnd(now: now)) == "2026-12-02T00:00:00Z")
+        let monthEnd = ISO8601DateFormatter().date(from: "2026-12-31T23:59:59Z")!
+        precondition(ISO8601DateFormatter().string(from: OpenAIProvider.costQueryEnd(now: monthEnd)) == "2027-01-01T00:00:00Z")
+        let allowed = "https://api.openai.com/v1/organization/costs?start_time=1&limit=31&page=fixture"
+        try ProviderHTTPClient.validateDestination(URLRequest(url: URL(string: allowed)!), provider: .openai)
+        for url in [allowed.replacingOccurrences(of: "api.openai.com", with: "other.example"),
+                    allowed + "&redirect=external", allowed + "&limit=2",
+                    "https://api.openai.com/v1/responses?start_time=1",
+                    "http://api.openai.com/v1/organization/costs"] {
+            do { try ProviderHTTPClient.validateDestination(URLRequest(url: URL(string: url)!), provider: .openai); preconditionFailure("Unsafe OpenAI destination accepted") }
+            catch is UsageError { }
+        }
+        for status in [401, 403] {
+            do { try ProviderHTTPClient.validateStatus(status, provider: .openai); preconditionFailure("Auth error accepted") }
+            catch let error as UsageError { precondition(error.requiresSignIn) }
+        }
     }
 
     private static func devinCoversPlanBillingModels() throws {
@@ -690,7 +1103,6 @@ struct SelfTest {
 
         let withoutSummary = try CursorProvider.map(usageData: usage)
         precondition(withoutSummary.metrics.contains { $0.id == "on_demand_personal" } == false)
-        precondition(withoutSummary.note != nil)
     }
 
     private static func cursorMapsOnDemandUsage() throws {
@@ -1370,4 +1782,47 @@ private final class CursorCredentialFixture: @unchecked Sendable {
         if denied { throw UsageError.requestFailed("Keychain access denied by test") }
         return Data("fixture-password".utf8)
     }
+}
+
+/// Intercepts all test traffic; fixture credentials never leave the process.
+private final class OpenAIReportProtocol: URLProtocol, @unchecked Sendable {
+    static var scenario = "complete"
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        let url = request.url!
+        precondition(url.host == "api.openai.com")
+        precondition(request.value(forHTTPHeaderField: "Authorization") == "Bearer fixture-only")
+        let query = URLComponents(url: url, resolvingAgainstBaseURL: false)!.queryItems!
+        precondition(query.first { $0.name == "limit" }?.value == "31")
+        let second = query.contains { $0.name == "page" && $0.value == "next" }
+        let isCosts = url.path.hasSuffix("/costs")
+        let expectedStart = ISO8601DateFormatter().date(from: Self.scenario == "cycle-period" ? "2026-11-17T00:00:00Z" : "2026-12-01T00:00:00Z")!
+        precondition(query.first { $0.name == "start_time" }?.value == String(Int(expectedStart.timeIntervalSince1970)))
+        let expectedEnd = ISO8601DateFormatter().date(from: isCosts ? "2026-12-03T00:00:00Z" : "2026-12-02T12:00:01Z")!
+        precondition(query.first { $0.name == "end_time" }?.value == String(Int(expectedEnd.timeIntervalSince1970)))
+        let denied = (isCosts && Self.scenario == "costs-denied") || (!isCosts && Self.scenario == "tokens-denied")
+        let status = denied ? 403 : 200
+        let body: String
+        if denied { body = "fixture response body must never become an error message" }
+        else if isCosts {
+            let more = !second || Self.scenario == "repeated-cursor"
+            body = "{\"data\":[{\"results\":[{\"amount\":{\"value\":\(second ? 3 : 2),\"currency\":\"usd\"}}]}],\"has_more\":\(more),\"next_page\":\"next\"}"
+        } else {
+            body = "{\"data\":[{\"results\":[{\"input_tokens\":\(second ? 50 : 100),\"output_tokens\":20}]}],\"has_more\":\(!second),\"next_page\":\"next\"}"
+        }
+        client?.urlProtocol(self, didReceive: HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)!, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(body.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+    override func stopLoading() {}
+}
+
+private final class APIAccountTestDefaults: UserDefaults {
+    var values: [String: Any] = [:]
+    override func data(forKey key: String) -> Data? { values[key] as? Data }
+    override func bool(forKey key: String) -> Bool { values[key] as? Bool ?? false }
+    override func double(forKey key: String) -> Double { values[key] as? Double ?? 0 }
+    override func object(forKey key: String) -> Any? { values[key] }
+    override func set(_ value: Any?, forKey key: String) { values[key] = value }
 }

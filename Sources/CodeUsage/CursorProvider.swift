@@ -6,17 +6,8 @@ import Security
 /// macOS Electron uses Chromium's v10 AES-CBC/PBKDF2 format.
 enum CursorCredentialCodec {
     static func keychainPassword() throws -> Data {
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: "Cursor Safe Storage",
-            kSecReturnData as String: true,
-            kSecMatchLimit as String: kSecMatchLimitOne
-        ]
-        var result: CFTypeRef?
-        let status = SecItemCopyMatching(query as CFDictionary, &result)
-        guard status == errSecSuccess, let password = result as? Data, !password.isEmpty else {
-            throw UsageError.requestFailed("无法读取 Cursor 加密凭据，请允许访问钥匙串中的 Cursor Safe Storage（状态 \(status)）")
-        }
+        let password = try KeychainAccess.read(service: "Cursor Safe Storage")
+        guard !password.isEmpty else { throw UsageError.requestFailed("无法读取 Cursor 加密凭据") }
         return password
     }
 
@@ -83,6 +74,17 @@ actor CursorCredentialStore {
     ) {
         self.readStored = readStored
         self.readPassword = readPassword
+    }
+
+    func authorizeKeychain() throws {
+        let password = try KeychainAccess.read(service: "Cursor Safe Storage", allowInteraction: true)
+        let latest = try readStored()
+        guard let access = latest.accessToken else { throw UsageError.notSignedIn("Cursor 尚未登录") }
+        let decoded = try CursorAuth(accessToken: CursorCredentialCodec.decode(access) { password },
+            refreshToken: latest.refreshToken.map { try CursorCredentialCodec.decode($0) { password } },
+            sessionAccountId: latest.sessionAccountId)
+        stored = latest
+        auth = decoded
     }
 
     func load(forceReload: Bool = false) throws -> CursorAuth {
@@ -178,6 +180,8 @@ actor CursorProvider {
     private static func isAuthenticationFailure(_ status: Int) -> Bool {
         status == 401 || status == 403
     }
+
+    func authorizeKeychain() async throws { try await credentials.authorizeKeychain() }
 
     func fetch(individualLimitCents: Int64? = nil) async throws -> ProviderSnapshot {
         var auth = try await credentials.load()
@@ -517,16 +521,12 @@ actor CursorProvider {
             throw UsageError.invalidResponse("Cursor 用量响应格式已变化")
         }
 
-        let missingPersonalSpending = subscriptionCategory.hasSharedOrganizationContext &&
-            metrics.contains { $0.id == "on_demand_team" } &&
-            !metrics.contains { $0.id == "on_demand_personal" }
-
         return ProviderSnapshot(
             provider: .cursor,
             planName: planName,
             metrics: metrics,
             fetchedAt: now,
-            note: missingPersonalSpending ? "个人按量消费暂不可用；此处只显示团队或组织总消费。" : nil,
+            note: nil,
             subscriptionCategory: subscriptionCategory
         )
     }

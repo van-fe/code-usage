@@ -93,13 +93,9 @@ INSTALL_GUIDE=(
   "   - 在 Finder 中右键 CodeUsage.app，选择“打开”；或"
   "   - 前往“系统设置 → 隐私与安全性”，选择“仍要打开”。"
   ""
-  "说明："
-  "- 当前构建没有 Apple Developer ID 签名和公证，因此首次启动会出现安全提示。"
-  "- CodeUsage 只读取本机已登录工具的额度，不包含遥测，也不会输出登录令牌。"
-  "- Codex、Cursor、Claude Code、Kiro、Qoder 均需在本机安装并登录后才会显示用量。"
-  "- Qoder 仅安装 IDE 时，需要保持 Qoder IDE 正在运行以读取 Credits。"
-  ""
-  "安全建议：仅从你信任的发送者处接收并安装此构建。"
+  "使用："
+  "- 客户端工具登录后，在 CodeUsage 中刷新用量。"
+  "- API 账户通过面板底部的“添加 API 账户”配置。"
 )
 print -rC1 -- "${INSTALL_GUIDE[@]}" > "$ZIP_ROOT/安装说明.txt"
 

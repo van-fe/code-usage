@@ -207,6 +207,8 @@ git archive --format=tar "$TAG_COMMIT" \
   Package.swift \
   Package.resolved \
   README.md \
+  README.zh-CN.md \
+  CHANGELOG.md \
   RELEASING.md \
   THIRD_PARTY_NOTICES.md \
   version.json \
@@ -287,6 +289,8 @@ SOURCE_TOP_LEVEL_FILES=(
   Package.swift
   Package.resolved
   README.md
+  README.zh-CN.md
+  CHANGELOG.md
   RELEASING.md
   THIRD_PARTY_NOTICES.md
   version.json
@@ -308,6 +312,7 @@ SOURCE_ASSETS=(
   provider-cursor.svg
   provider-claude.svg
   provider-kiro.svg
+  provider-openai.svg
   provider-devin.svg
   provider-deepseek.svg
   provider-qoder.svg
@@ -328,6 +333,8 @@ for asset in "${SOURCE_ASSETS[@]}"; do
     "$EXPECTED_SOURCE_DIR/Assets/$asset" \
     "$SOURCE_EXTRACT_DIR/Assets/$asset"
 done
+
+/usr/bin/diff -qr "$EXPECTED_SOURCE_DIR/Assets/Screenshots" "$SOURCE_EXTRACT_DIR/Assets/Screenshots"
 
 FINAL_TARGET=$(gh release view "$TAG" --json targetCommitish --jq '.targetCommitish')
 [[ "$FINAL_TARGET" == "$TAG_COMMIT" ]] || die "Release target changed during publishing"

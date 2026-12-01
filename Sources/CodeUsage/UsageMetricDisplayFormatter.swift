@@ -113,6 +113,11 @@ enum UsageMetricDisplayFormatter {
         }
     }
 
+    static func remainingValueText(_ metric: UsageMetric) -> String? {
+        guard case .quantity(_, _, let remaining?, let unit) = metric.value else { return nil }
+        return L10n.format("usage.quantity_remaining", decimal(remaining), unit)
+    }
+
     private static func currency(
         _ cents: Int64,
         minimumFractionDigits: Int

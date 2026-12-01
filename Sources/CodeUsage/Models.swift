@@ -56,6 +56,7 @@ enum ProviderKind: String, CaseIterable, Identifiable, Hashable, Sendable {
     case qoder
     case devin
     case deepseek
+    case openai
 
     var id: String { rawValue }
 
@@ -68,6 +69,7 @@ enum ProviderKind: String, CaseIterable, Identifiable, Hashable, Sendable {
         case .qoder: return "Qoder"
         case .devin: return "Devin"
         case .deepseek: return "DeepSeek"
+        case .openai: return "OpenAI API"
         }
     }
 
@@ -80,10 +82,11 @@ enum ProviderKind: String, CaseIterable, Identifiable, Hashable, Sendable {
         case .qoder: return "Q"
         case .devin: return "D"
         case .deepseek: return "DS"
+        case .openai: return "AI"
         }
     }
 
-    var supportsValueOnlyMetrics: Bool { self == .devin || self == .deepseek }
+    var supportsValueOnlyMetrics: Bool { self == .devin || self == .deepseek || self == .openai }
 
     var menuBarPreferenceKey: String {
         "menuBar.\(rawValue)"
@@ -109,6 +112,8 @@ enum ProviderInstallation {
 
     static func isInstalled(_ provider: ProviderKind) -> Bool {
         switch provider {
+        case .openai:
+            return false // API accounts are user-configured and tracked separately.
         case .devin:
             return FileManager.default.fileExists(atPath: "/Applications/Devin.app") ||
                 FileManager.default.fileExists(atPath: expandedHome("~/Applications/Devin.app")) ||
@@ -178,7 +183,7 @@ enum ProviderInstallation {
                 ],
                 arguments: "login"
             )
-        case .devin, .deepseek:
+        case .devin, .deepseek, .openai:
             return nil
         case .cursor:
             return nil
@@ -265,7 +270,7 @@ enum ProviderInstallation {
                     "/usr/bin/codex"
                 ]
             )
-        case .devin, .deepseek:
+        case .devin, .deepseek, .openai:
             return nil
         case .cursor:
             // Cursor's `cursor`/`code` launchers open the IDE; they are not an

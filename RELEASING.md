@@ -1,6 +1,6 @@
 # CodeUsage 发布流程
 
-GitHub Actions 不保存或使用任何 Apple 凭证。PR 和 `main` 分支会运行测试并生成 ad-hoc 签名的 App 与带完整拖拽安装界面的 CI DMG。Release Please 创建 GitHub Release 后，发布工作会自动构建并上传 ad-hoc 签名的 Universal DMG、Universal ZIP 和源码 ZIP。正式 Developer ID 签名和 Apple 公证仍只在发布者自己的 Mac 上进行。
+PR 和 `main` 分支会运行测试并生成 ad-hoc 签名的 App 与带完整拖拽安装界面的 CI DMG。Release Please 创建 GitHub Release 后，发布工作会自动构建并上传 ad-hoc 签名的 Universal DMG、Universal ZIP 和源码 ZIP。正式 Developer ID 签名和 Apple 公证仍只在发布者自己的 Mac 上进行。
 
 ## GitHub 设置
 
@@ -20,7 +20,7 @@ GitHub Actions 不保存或使用任何 Apple 凭证。PR 和 `main` 分支会�
 - `CodeUsage-<version>-macos-universal.zip`
 - `CodeUsage-<version>-source.zip`
 
-自动 DMG 会通过 Finder 现场生成背景引用、窗口尺寸和图标位置，不使用带旧卷路径的固定 `.DS_Store` 模板。产物只使用 ad-hoc 签名，不包含 Developer ID 凭证或 Apple 公证票据。首次打开时，macOS 可能要求用户通过 Finder 右键“打开”进行确认。
+自动 DMG 通过 Finder 生成背景、窗口尺寸和图标位置。CI 产物使用 ad-hoc 签名。
 
 如果 Release 已经存在但产物上传失败，或需要为旧 Release 补齐产物，可在 GitHub 的 **Actions → Release Please → Run workflow** 中输入 `release_tag`（例如 `v0.10.0`）。手动模式不会创建新版本，只会重新构建并覆盖指定 Release 的同名产物。
 
@@ -62,7 +62,7 @@ CloudKit Production 环境需要先存在 `UsageSnapshot` Record Type，字段�
 
 在 CloudKit Console 中确认 Development schema 后，将 schema 部署到 Production。正式发布脚本固定使用 `Config/CodeUsage.entitlements` 与 `Config/CodeUsageWidgets.entitlements`；如果主 Profile 缺少 Bundle ID、CloudKit、iCloud Container、App Group 或 Production 环境，或 Widget Profile 缺少扩展 Bundle ID 与 App Group，脚本会在签名前终止。
 
-GitHub Actions 不持有 provisioning profile，因此 CI 构建仍为 ad-hoc 签名，运行时不会获得 iCloud 权限。这是预期行为；只有本机正式签名并公证的发布包启用 CloudKit。
+GitHub Actions 不持有 provisioning profile，因此 CI 构建仍为 ad-hoc 签名，运行时不会获得 iCloud 权限。本机正式签名发布包启用 CloudKit。
 ad-hoc 构建仍使用正式 Bundle ID `com.van-fe.CodeUsage`，以确保本机偏好设置和后续升级路径一致，但不会附带受限的 iCloud entitlements。
 
 首次配置或更换 Profile 后，可在不构建、不签名、不提交公证的情况下验证环境：
@@ -72,6 +72,29 @@ ad-hoc 构建仍使用正式 Bundle ID `com.van-fe.CodeUsage`，以确保本机�
 ```
 
 ## 正式发布
+
+### API 账户发布前检查
+
+先运行 `./Scripts/test.sh`，覆盖 JSON 字段与倍率解析、账户配置迁移、密钥缓存、OpenAI 请求时间边界，以及周期更新日、短月和闰年计算。凭据与网络场景使用测试数据。
+
+本机检查以下界面与行为，再执行正式发布流程：
+
+| 场景 | 检查内容 |
+| --- | --- |
+| 添加入口 | 面板底部按钮居中、按内容宽度显示；齿轮菜单中没有重复入口。 |
+| 设置窗口 | 平台、名称、密钥、接口和周期配置标签同宽，控件左侧对齐；复制、粘贴、切换应用后窗口保持。 |
+| 多账户 | 同一平台可添加多个账户；编辑、删除、菜单栏显示开关按账户生效。 |
+| 周期额度 | 所有预设都有额度上限和每月更新日；1–31 日可选，短月按月末处理。 |
+| 用量展示 | 核对上限、使用量、剩余量及重置时间；OpenAI 按配置周期查询，包含当前 UTC 日。 |
+| 自定义接口 | 检查 Bearer / x-api-key、JSON 数值与字符串、数组路径、倍率，以及缺失字段或接口错误。 |
+| 钥匙串 | 启动时自动请求已保存 API 密钥访问；启动后复用内存缓存直到退出。 |
+| macOS 13／14 | 在没有独立“密码”App 的系统上验收账户保存、读取、替换和删除；保存位置提示指向“钥匙串访问”。 |
+| 小组件与同步 | 多个 API 账户具有独立标识，显示数据与主面板一致。 |
+| 本地包 | App、Widget 和源码包包含 `provider-openai.svg`；App 中的 README 与仓库一致。 |
+
+中英文使用说明维护在 [README.md](README.md) 和 [README.zh-CN.md](README.zh-CN.md)。未发布变更记录到 [CHANGELOG.md](CHANGELOG.md) 的 Unreleased 段，版本号由 Release Please 更新。
+
+### 执行发布
 
 Release Please 创建版本 Tag 和 GitHub Release 后，推荐在对应的发布提交上运行一键脚本：
 
@@ -89,7 +112,7 @@ Release Please 创建版本 Tag 和 GitHub Release 后，推荐在对应的发�
 6. 覆盖 GitHub Release 的正式 DMG、Universal ZIP 和源码 ZIP。
 7. 从 GitHub 重新下载全部资产，逐字节比对本地产物，并再次验证签名、公证、DMG 内容和源码内容。
 
-该脚本只发布 Release Please 已创建的版本，**不会创建、移动或删除 Git Tag 和 GitHub Release**。任何版本或提交不一致都会直接终止，因此不能用它覆盖旧版本历史。
+该脚本发布 Release Please 已创建的版本，并校验版本与提交一致。
 
 默认从 `version.json` 推导 Tag，也可以显式指定相同版本：
 
@@ -128,6 +151,10 @@ swift package --scratch-path .build-package resolve
 
 保留该钥匙串的安全备份。`--validate-key` 只读取公钥并与仓库比对，不会新建或覆盖密钥。
 
-`release_local.sh` 按顺序签名 Sparkle 的辅助程序、框架、小组件和主应用，完成 App/DMG 公证与 Staple 后，再调用 `generate_appcast.sh` 为最终 DMG 和更新源签名。上传时先替换正式 DMG/ZIP，再上传 `appcast.xml`。`publish_signed_release.sh` 会重新下载更新源，验证签名、版本、下载 URL、文件长度和 DMG 签名。后续不能重新上传 CI 的同名 ad-hoc DMG；若必须重建，应重新完成本机签名发布流程。
+`release_local.sh` 按顺序签名 Sparkle 的辅助程序、框架、小组件和主应用，完成 App/DMG 公证与 Staple 后，再调用 `generate_appcast.sh` 为最终 DMG 和更新源签名。上传时先替换正式 DMG/ZIP，再上传 `appcast.xml`。`publish_signed_release.sh` 会重新下载更新源，验证签名、版本、下载 URL、文件长度和 DMG 签名。重建后重新执行本机签名发布流程。
 
 本地验证更新管理器和签名拒绝场景：`./Scripts/test_updates.sh`。应用包也会在 `package.sh` 中自动检查框架、辅助程序、双架构、运行库路径、更新配置和代码签名。
+
+- 钥匙串回归：未授权或锁定时，API 启动时请求授权，后续刷新使用内存缓存；Cursor／Claude 菜单授权和 API 启动授权允许弹窗。检查授权取消、单次允许、重启与替换本地构建。
+
+- 统一 API 密钥条目：多个账户共用 `com.van-fe.CodeUsage.api-accounts` / `api-key-vault-v1`；确认重启只读取一次集合，替换和删除单个账户保留其他密钥；确认旧账户密钥合并到统一条目。

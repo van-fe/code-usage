@@ -10,6 +10,7 @@ struct DashboardView: View {
     @ObservedObject var appUpdates: AppUpdateManager
     @ObservedObject var localization: LocalizationManager
     @State private var showsArchivedProviders = false
+    let editAPIAccount: (APIAccount?) -> Void
 
     var body: some View {
         VStack(spacing: 0) {
@@ -31,9 +32,9 @@ struct DashboardView: View {
 
     private var providerContent: some View {
         VStack(spacing: 12) {
-            if store.installedProviders.isEmpty {
+            if store.installedProviders.isEmpty && store.apiAccounts.isEmpty {
                 emptyState
-            } else if store.displayedProviders.isEmpty {
+            } else if store.displayedProviders.isEmpty && store.apiAccounts.isEmpty {
                 allProvidersArchivedState
             } else {
                 ForEach(store.displayedProviders) { provider in
@@ -46,6 +47,7 @@ struct DashboardView: View {
                         toggleMenuBarVisibility: {
                             store.toggleMenuBarVisibility(provider)
                         },
+                        authorizeKeychain: { Task { await store.authorizeClientKeychain(provider) } },
                         archiveProvider: {
                             withAnimation(.easeInOut(duration: 0.18)) {
                                 showsArchivedProviders = true
@@ -58,8 +60,33 @@ struct DashboardView: View {
                     )
                 }
             }
+            ForEach(store.apiAccounts) { account in
+                APIAccountCard(account: account, state: store.apiState(for: account),
+                               edit: { editAPIAccount(account) },
+                               toggleMenuBar: { store.toggleAPIMenuBar(account) },
+                               delete: { try store.deleteAPIAccount(account) })
+            }
             if !store.archivedProvidersList.isEmpty {
                 archivedProvidersSection
+            }
+            if let error = store.apiAccountConfigurationError {
+                Text(L10n.userFacing(error)).font(.caption).foregroundStyle(.orange)
+            }
+            if !store.isSimulationMode {
+                Button { editAPIAccount(nil) } label: {
+                    HStack(spacing: 7) {
+                        Image(systemName: "plus.circle")
+                        Text("添加 API 账户")
+                    }
+                    .font(.caption.weight(.medium))
+                    .padding(.horizontal, 12).padding(.vertical, 11)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .background(.secondary.opacity(0.045), in: RoundedRectangle(cornerRadius: 10))
+                .frame(maxWidth: .infinity, alignment: .center)
+                .accessibilityLabel("添加 API 账户")
             }
         }
         .padding(14)
@@ -195,7 +222,7 @@ struct DashboardView: View {
                     .font(.headline)
 
                 Text(L10n.text(store.isSimulationMode
-                    ? "订阅模拟 · 示例数据仅用于界面检查"
+                    ? "订阅模拟"
                     : "Codex、Cursor、Claude 等 AI 编程工具用量一览"))
                     .font(.system(size: 9, weight: .regular))
                     .foregroundStyle(Color.secondary.opacity(0.82))
@@ -622,6 +649,7 @@ private struct ProviderCard: View {
     let isShownInMenuBar: Bool
     let cursorIndividualLimitDollars: Double?
     let toggleMenuBarVisibility: () -> Void
+    let authorizeKeychain: () -> Void
     let archiveProvider: () -> Void
     let setCursorIndividualLimitDollars: (Double?) -> Void
     @State private var isEditingCursorLimit = false
@@ -640,6 +668,12 @@ private struct ProviderCard: View {
                 }
                 Spacer()
                 Menu {
+                    if !showsSubscriptionGroups && (provider == .cursor || provider == .claude) {
+                        Button(action: authorizeKeychain) {
+                            Label("授权钥匙串读取", systemImage: "key")
+                        }
+                        Divider()
+                    }
                     if hasOpenActions {
                         if let applicationTitle = ProviderAppLauncher.applicationTitle(for: provider) {
                             Button {
@@ -725,7 +759,10 @@ private struct ProviderCard: View {
             .fixedSize(horizontal: false, vertical: true)
 
             if state.requiresSignIn {
-                if let command = ProviderInstallation.loginCommand(for: provider) {
+                if provider == .openai {
+                    Text("请从底部设置菜单打开 OpenAI API 设置，更换密钥后刷新。")
+                        .font(.caption2).foregroundStyle(.secondary)
+                } else if let command = ProviderInstallation.loginCommand(for: provider) {
                     Text("请在终端运行以下命令，登录完成后刷新：")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
@@ -781,7 +818,7 @@ private struct ProviderCard: View {
         switch provider {
         case .cursor, .kiro, .qoder:
             return "chevron.left.forwardslash.chevron.right"
-        case .codex, .claude, .devin, .deepseek:
+        case .codex, .claude, .devin, .deepseek, .openai:
             return "macwindow"
         }
     }
@@ -800,6 +837,7 @@ private struct ProviderCard: View {
         case .qoder: return L10n.text("在终端启动 Qoder CLI")
         case .devin: return "Devin"
         case .deepseek: return "DeepSeek Harness"
+        case .openai: return "OpenAI API"
         }
     }
 
@@ -999,16 +1037,6 @@ private struct ProviderCard: View {
             HStack {
                 HStack(spacing: 4) {
                     Text(L10n.userFacing(metric.title))
-                    if let help = metricHelp(metric) {
-                        MetricHelpIcon(
-                            text: help,
-                            accessibilityLabel: L10n.format(
-                                "metric.help_accessibility",
-                                L10n.userFacing(metric.title),
-                                help
-                            )
-                        )
-                    }
                     if metric.allowsLimitEditing && !isEditingCursorLimit {
                         Button(action: beginEditingCursorLimit) {
                             Image(systemName: "arrow.up.to.line")
@@ -1019,9 +1047,6 @@ private struct ProviderCard: View {
                         .buttonStyle(CompactIconButtonStyle())
                         .arrowHoverHelp(cursorLimitEditHelp, width: 280)
                         .accessibilityLabel(cursorLimitAccessibilityLabel)
-                        .accessibilityHint(Text(L10n.text(
-                            "预算只用于显示按量付费进度和剩余额度，不会限制实际消费"
-                        )))
                     }
                 }
                 .font(isCursorSummary ? .caption.weight(.semibold) : .caption)
@@ -1098,80 +1123,11 @@ private struct ProviderCard: View {
         return value
     }
 
-    private func metricHelp(_ metric: UsageMetric) -> String? {
-        switch provider {
-        case .devin, .deepseek: return nil
-        case .codex:
-            switch metric.id {
-            case "individual_limit": return L10n.text("metric.help.codex.individual_limit")
-            case "workspace_credits": return L10n.text("metric.help.codex.workspace_credits")
-            default:
-                return metric.group == .included
-                    ? L10n.text("metric.help.codex.window") : nil
-            }
-        case .cursor:
-            return cursorMetricHelp(metric)
-        case .claude:
-            return ["weekly", "session"].contains(metric.id)
-                ? L10n.text("metric.help.claude.window") : nil
-        case .qoder:
-            switch metric.id {
-            case "included": return L10n.text("metric.help.qoder.included")
-            case "add_on": return L10n.text("metric.help.qoder.add_on")
-            case "shared": return L10n.text("metric.help.qoder.shared")
-            case "total": return L10n.text("metric.help.qoder.total")
-            default: return nil
-            }
-        case .kiro:
-            switch metric.id {
-            case "credits": return L10n.text("metric.help.kiro.credits")
-            case "add_on": return L10n.text("metric.help.kiro.add_on")
-            default: return nil
-            }
-        }
-    }
-
-    private func cursorMetricHelp(_ metric: UsageMetric) -> String? {
-        switch metric.id {
-        case "total":
-            return L10n.text(metric.value == nil
-                ? "metric.help.cursor.total_reported"
-                : "metric.help.cursor.total_base")
-        case "auto":
-            return L10n.text("这是 Cursor 返回的 Auto 类别额度使用百分比，不等于你选择 Auto 的请求量或花费。Auto 可能路由到其他模型额度池；各项百分比不能相加。")
-        case "api":
-            if metric.title == "第三方模型（API）" {
-                return L10n.text("这是第三方模型套餐额度的进度；Auto 路由到第三方模型时也可能计入这里。")
-            }
-            return L10n.text("这是 Cursor 返回的 API 类别额度使用百分比，并非只统计手动选择的模型；Auto 路由到第三方模型时也可能计入。这里的“API”不是你自己的 API Key。")
-        case "on_demand_personal":
-            if cursorSubscriptionCategory == .enterprise {
-                return L10n.text("metric.help.cursor.personal_enterprise")
-            }
-            if cursorSubscriptionCategory.hasSharedOrganizationContext {
-                let sharedName = L10n.text(
-                    cursorSubscriptionCategory == .enterprise
-                        ? "组织总消费"
-                        : "团队总消费"
-                )
-                return L10n.format("cursor.help.personal_shared", sharedName)
-            }
-            return L10n.text("metric.help.cursor.personal")
-        case "on_demand_team":
-            if cursorSubscriptionCategory == .enterprise {
-                return L10n.text("metric.help.cursor.organization")
-            }
-            return L10n.text("metric.help.cursor.team")
-        default:
-            return nil
-        }
-    }
-
     private var cursorLimitEditHelp: String {
         if let limit = cursorIndividualLimitDollars {
-            return L10n.format("cursor.budget.edit_help", formattedLimit(limit))
+            return L10n.format("cursor.budget.accessibility", formattedLimit(limit))
         }
-        return L10n.text("点击设置显示预算。CodeUsage 会据此显示消费进度；这个金额不会更改 Cursor 的消费上限。")
+        return L10n.text("设置显示预算")
     }
 
     private var cursorLimitAccessibilityLabel: String {
@@ -1179,10 +1135,6 @@ private struct ProviderCard: View {
             return L10n.format("cursor.budget.accessibility", formattedLimit(limit))
         }
         return L10n.text("设置显示预算")
-    }
-
-    private var cursorSubscriptionCategory: SubscriptionCategory {
-        state.snapshot?.subscriptionCategory ?? .unknown
     }
 
     private var cursorLimitEditor: some View {
@@ -1376,21 +1328,6 @@ private struct CompactIconButtonBody: View {
         isHovering || configuration.isPressed
             ? Color.primary.opacity(0.1)
             : .clear
-    }
-}
-
-private struct MetricHelpIcon: View {
-    let text: String
-    let accessibilityLabel: String
-
-    var body: some View {
-        Image(systemName: "questionmark.circle")
-            .font(.system(size: 10.5, weight: .regular))
-            .foregroundStyle(.secondary)
-            .frame(width: 18, height: 18)
-            .contentShape(Rectangle())
-            .arrowHoverHelp(text, width: 280)
-            .accessibilityLabel(accessibilityLabel)
     }
 }
 
@@ -1799,6 +1736,7 @@ struct ProviderAppIcon: View {
         case .qoder: return "q.square"
         case .devin: return "d.circle"
         case .deepseek: return "water.waves"
+        case .openai: return "sparkles"
         }
     }
 }
@@ -1851,6 +1789,7 @@ enum ProviderAppLauncher {
 
     private static func candidates(for provider: ProviderKind) -> [ApplicationCandidate] {
         switch provider {
+        case .openai: return []
         case .devin:
             return [ApplicationCandidate(title: "打开 Devin 客户端", bundleIdentifiers: ["com.exafunction.windsurf"],
                 paths: ["/Applications/Devin.app", ProcessUtils.expandedHome("~/Applications/Devin.app")])]
