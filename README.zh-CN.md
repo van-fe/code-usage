@@ -6,7 +6,7 @@
   <img src="Assets/AppIcon-1024.png" width="112" alt="CodeUsage 应用图标">
 </p>
 
-CodeUsage 是一款轻量、原生的 macOS 菜单栏应用，集中查看 Codex、Cursor、Claude Code、Kiro、Qoder、Devin、DeepSeek 客户端，以及可配置的 DeepSeek、OpenAI、OpenRouter 和自定义 API 账户用量。
+CodeUsage 是一款轻量、原生的 macOS 菜单栏应用，集中查看 Codex、Cursor、Claude Code、Antigravity（agy）、Kiro、Qoder、Devin、DeepSeek 客户端，以及可配置的 DeepSeek、OpenAI、OpenRouter 和自定义 API 账户用量。
 
 项目主页：<https://github.com/van-fe/code-usage>
 
@@ -53,6 +53,7 @@ CodeUsage 是一款轻量、原生的 macOS 菜单栏应用，集中查看 Codex
 | Codex | 服务端返回的 5 小时、7 天、月度等套餐窗口，以及可用的额外 Credits | 安装并登录 Codex CLI、Codex App，或包含 Codex 的 ChatGPT App |
 | Cursor | 个人套餐额度或服务端进度、个人消费；支持时另列团队或组织汇总 | 安装并登录 Cursor |
 | Claude Code | 当前 Claude 账号共用的 5 小时与 7 天订阅额度 | 安装并登录 Claude Code CLI |
+| Antigravity（agy） | 按模型组显示 5 小时、每周剩余额度与重置时间 | 安装并登录 agy，也支持 Gemini App 内置的 agy |
 | Kiro | 月度套餐 Credits，以及登录方式支持且接口返回的已购 Add-on | 安装并登录 Kiro IDE 或 Kiro CLI |
 | Qoder | 套餐 Credits、接口返回的 Add-on 与组织共享 Credits | 安装并登录 Qoder IDE 或 Qoder CLI；仅安装 IDE 时需保持 IDE 运行 |
 | Devin Desktop | 接口返回的日／周额度、额外消费余额、ACU、美元用量或旧版 Credits | 安装并登录 Devin 桌面端 |
@@ -92,6 +93,14 @@ Cursor 显示套餐额度、个人消费和团队共享用量。旧计费方式�
 ### Claude Code
 
 显示当前 Claude 账号的 5 小时与 7 天订阅额度。Claude 与 Claude Code 共用这些额度。
+
+### Antigravity（agy）
+
+运行 `agy` 完成登录，再刷新 CodeUsage。已安装 Gemini App 时会自动识别其内置的 `Contents/Helpers/agy`。卡片分别显示 Gemini 和其他模型组的 5 小时、每周额度及重置时间，并显示当前 agy 账号。
+
+CodeUsage 临时启动 agy，查询 `/usage` 使用的本机 `RetrieveUserQuotaSummary` 接口。认证由 agy 自行处理，查询结束后退出进程；不读取 Chrome、不导入登录令牌、不发送模型提示，也不授予工作区信任。
+
+[agy 官方用量说明](https://antigravity.google/docs/cli/commands/usage/)。
 
 ### Kiro
 
@@ -174,6 +183,7 @@ Universal 构建同时支持：
 | Codex | `codex app-server` 的 `account/rateLimits/read` |
 | Cursor | 客户端状态数据库和钥匙串中的 `Cursor Safe Storage` |
 | Claude Code | Claude Code 保存的 OAuth 登录态 |
+| Antigravity（agy） | 临时 agy 进程的本机只读用量接口，认证由 agy 自行处理 |
 | Kiro | IDE 或 CLI 登录记录 |
 | Qoder | CLI 用量接口或 IDE 本机 JSON-RPC 服务 |
 | Devin Desktop | 客户端 SQLite 登录态 |

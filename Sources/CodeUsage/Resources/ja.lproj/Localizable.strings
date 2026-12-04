@@ -225,3 +225,18 @@
 "API 密钥读取失败" = "API キーを読み取れません";
 
 "API 密钥保存失败" = "API キーを保存できません";
+
+/* Antigravity CLI */
+"在终端启动 Antigravity CLI" = "ターミナルで Antigravity CLI を起動";
+"未找到 agy，请先安装 Antigravity CLI 或 Gemini App" = "agy が見つかりません。Antigravity CLI または Gemini App をインストールしてください";
+"无法连接 agy 本机用量接口，请稍后重试" = "ローカル agy 利用枠サービスに接続できません。後でもう一度お試しください";
+"agy 用量响应格式不正确" = "agy 利用枠応答が無効です";
+"agy 本机接口地址不正确" = "ローカル agy サービスのアドレスが無効です";
+"agy 未返回可用额度，请运行 agy 并检查 /usage" = "agy の利用枠が返されませんでした。agy で /usage を確認してください";
+"请先运行 agy 完成登录，再刷新 CodeUsage" = "agy でログインしてから CodeUsage を更新してください";
+"无法启动 agy 用量查询" = "agy 利用枠クエリを開始できません";
+"agy 用量查询超时，请先运行 agy 确认登录后重试" = "agy 利用枠クエリがタイムアウトしました。agy のログイン状態を確認してください";
+
+"deadline.remaining" = "残り %d 日 %d 時間 %d 分";
+"deadline.reset.at" = "リセット日時：%@";
+"deadline.expiration.at" = "有効期限：%@";

@@ -12,6 +12,10 @@ The monochrome Qoder glyph is adapted from the official Qoder website favicon an
 
 The GitHub profile button uses the `mark-github` glyph from GitHub's official Primer Octicons project. The mark is used only to identify a link to GitHub; GitHub and its logo are trademarks of GitHub, Inc.
 
+## Antigravity glyph
+
+The monochrome Antigravity glyph uses the official [Antigravity favicon](https://antigravity.google/favicon.svg) silhouette.
+
 ## Kiro glyph
 
 Copyright © 2025 Amazon.com, Inc. or its affiliates. All Rights Reserved.

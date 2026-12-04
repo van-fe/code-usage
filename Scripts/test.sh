@@ -56,6 +56,7 @@ swiftc \
   "$PROJECT_DIR/Sources/CodeUsage/CursorProvider.swift" \
   "$PROJECT_DIR/Sources/CodeUsage/ClaudeProvider.swift" \
   "$PROJECT_DIR/Sources/CodeUsage/KiroProvider.swift" \
+  "$PROJECT_DIR/Sources/CodeUsage/AntigravityProvider.swift" \
   "$PROJECT_DIR/Sources/CodeUsage/QoderProvider.swift" \
   "$PROJECT_DIR/Sources/CodeUsage/ProviderHTTPClient.swift" \
   "$PROJECT_DIR/Sources/CodeUsage/DevinProvider.swift" \

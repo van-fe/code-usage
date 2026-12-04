@@ -276,8 +276,7 @@ struct APIAccountCard: View {
                 if let provider = account.preset.iconProvider { ProviderAppIcon(provider: provider, size: 20) }
                 else { Image(systemName: "key.horizontal").frame(width: 20) }
                 Text(account.name).font(.headline).lineLimit(1)
-                Text(account.preset == .custom ? "API" : account.preset.title + " API")
-                    .font(.caption2.weight(.medium)).foregroundStyle(.secondary)
+                PlanBadge(text: account.preset == .custom ? "API" : account.preset.title + " API")
                 Spacer(minLength: 0)
                 Menu {
                     Button("编辑账户…", action: edit)
@@ -305,7 +304,7 @@ struct APIAccountCard: View {
                             HStack {
                                 if let remaining = UsageMetricDisplayFormatter.remainingValueText(metric) { Text(remaining) }
                                 Spacer()
-                                if let deadline = metric.deadlineDescription() { Text(deadline) }
+                                if metric.deadlineAt != nil { MetricDeadlineText(metric: metric) }
                             }.font(.caption2).foregroundStyle(.secondary)
                         }
                     }

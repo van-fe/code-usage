@@ -503,6 +503,7 @@ final class CodeUsageAppDelegate: NSObject, NSApplicationDelegate {
         case .codex: fallback = "sparkles"
         case .cursor: fallback = "cube"
         case .claude: fallback = "asterisk"
+        case .antigravity: fallback = "sparkles"
         case .kiro: fallback = "wand.and.stars"
         case .qoder: fallback = "q.square"
         case .devin: fallback = "d.circle"

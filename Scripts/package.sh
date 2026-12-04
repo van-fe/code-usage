@@ -90,6 +90,7 @@ cp "$PROJECT_DIR/Assets/provider-openai.svg" "$CONTENTS_DIR/Resources/provider-o
 cp "$PROJECT_DIR/Assets/provider-codex.svg" "$CONTENTS_DIR/Resources/provider-codex.svg"
 cp "$PROJECT_DIR/Assets/provider-cursor.svg" "$CONTENTS_DIR/Resources/provider-cursor.svg"
 cp "$PROJECT_DIR/Assets/provider-claude.svg" "$CONTENTS_DIR/Resources/provider-claude.svg"
+cp "$PROJECT_DIR/Assets/provider-antigravity.svg" "$CONTENTS_DIR/Resources/provider-antigravity.svg"
 cp "$PROJECT_DIR/Assets/provider-kiro.svg" "$CONTENTS_DIR/Resources/provider-kiro.svg"
 cp "$PROJECT_DIR/Assets/provider-qoder.svg" "$CONTENTS_DIR/Resources/provider-qoder.svg"
 cp "$PROJECT_DIR/Assets/provider-deepseek.svg" "$CONTENTS_DIR/Resources/provider-deepseek.svg"
@@ -102,6 +103,7 @@ WIDGET_ICON_ASSETS=(
   provider-codex.svg
   provider-cursor.svg
   provider-claude.svg
+  provider-antigravity.svg
   provider-kiro.svg
   provider-devin.svg
   provider-deepseek.svg

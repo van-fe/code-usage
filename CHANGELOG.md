@@ -4,6 +4,10 @@
 
 ### Features
 
+* Add Antigravity CLI quota tracking with per-model 5-hour and weekly windows.
+* Show precise remaining time and the local reset or expiration date when hovering over a deadline.
+* Use the shared plan badge for API accounts and move Quit into the settings menu.
+
 * Add multiple API accounts with DeepSeek, OpenAI, OpenRouter, and custom HTTPS GET presets, a shared Keychain vault, and query previews.
 * Add allowance limits and monthly reset days for every API account, including short-month handling, cycle progress, and remaining amounts.
 * Add a centered API account button and align account form labels and controls.

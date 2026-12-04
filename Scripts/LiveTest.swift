@@ -7,6 +7,10 @@ struct LiveTest {
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .lowercased()
 
+        if selectedProvider == "antigravity" || selectedProvider == "agy" {
+            await printResult("Antigravity") { try await AntigravityProvider().fetch() }
+            return
+        }
         if selectedProvider == "devin" {
             await printResult("Devin") { try await DevinProvider().fetch() }
             return

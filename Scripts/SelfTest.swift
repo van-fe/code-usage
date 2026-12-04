@@ -4,6 +4,12 @@ import Foundation
 @main
 struct SelfTest {
     static func main() async throws {
+        if ProcessInfo.processInfo.arguments.contains("--live-antigravity") {
+            let snapshot = try await AntigravityProvider().fetch()
+            print("Antigravity live: " + snapshot.metrics.map { "\($0.id)=\(String(format: "%.2f", $0.remainingPercent))% remaining" }.joined(separator: ", "))
+            print("AGY quota query completed")
+            return
+        }
         try codexSelectsWeeklyWindow()
         try codexMapsWorkspaceLimits()
         usageErrorsIdentifySignInFailures()
@@ -27,6 +33,8 @@ struct SelfTest {
         try cursorMapsSpendWithoutPlanUsage()
         try cursorLabelsPersonalAndTeamUsage()
         try claudeMapsWeeklyAndSessionWindows()
+        try antigravityMapsGroupedQuotaAndRuntime()
+        try await antigravityQueriesOnlyLocalQuota()
         kiroParsesCLIAuthRows()
         try kiroMergesRefreshedIDECredential()
         try kiroMergesRefreshedCLICredential()
@@ -52,6 +60,7 @@ struct SelfTest {
         try clientProvidersMapUsage()
         try clientProvidersValidateCredentialsAndRequests()
         subscriptionSimulationBuildsFourCategories()
+        deadlineHoverShowsPreciseTime()
         suggestedUsageTracksElapsedWindow()
         print("CodeUsage mapper tests passed")
     }
@@ -810,9 +819,9 @@ struct SelfTest {
     }
 
     private static func providerArchiveRoundTripsKnownProviders() {
-        let decoded = ProviderArchive.decode(["qoder", "codex", "removed-provider"])
-        precondition(decoded == Set([.codex, .qoder]))
-        precondition(ProviderArchive.encode(decoded) == ["codex", "qoder"])
+        let decoded = ProviderArchive.decode(["qoder", "codex", "gemini", "antigravity", "removed-provider"])
+        precondition(decoded == Set([.codex, .antigravity, .qoder]))
+        precondition(ProviderArchive.encode(decoded) == ["codex", "antigravity", "qoder"])
     }
 
     private static func cloudSnapshotContainsOnlyDisplayData() throws {
@@ -1332,6 +1341,72 @@ struct SelfTest {
         precondition(snapshot.metrics[1].windowDuration == 5 * 60 * 60)
     }
 
+    private static func antigravityMapsGroupedQuotaAndRuntime() throws {
+        let data = Data("""
+        {"response":{"groups":[{"displayName":"Gemini Models","buckets":[
+          {"bucketId":"gemini-weekly","window":"weekly","remainingFraction":0.98,"resetTime":"2030-01-08T00:00:00Z"},
+          {"bucketId":"gemini-5h","window":"5h","remainingFraction":0.95,"resetTime":"2030-01-01T05:00:00Z"}
+        ]},{"displayName":"Claude and GPT models","buckets":[
+          {"bucketId":"3p-weekly","window":"weekly","remainingFraction":1},
+          {"bucketId":"3p-5h","window":"5h","remainingFraction":0}
+        ]}]}}
+        """.utf8)
+        let snapshot = try AntigravityProvider.map(data: data, account: "fixture@example.com")
+        precondition(snapshot.provider == .antigravity && snapshot.note == "fixture@example.com")
+        precondition(snapshot.metrics.map(\.id) == ["gemini-5h", "gemini-weekly", "3p-5h", "3p-weekly"])
+        precondition(abs(snapshot.metrics[0].usedPercent - 5) < 0.000001)
+        precondition(snapshot.metrics[0].windowDuration == 18000 && snapshot.metrics[1].windowDuration == 604800)
+        precondition(snapshot.metrics[0].deadlineAt == DateParsing.date(from: "2030-01-01T05:00:00Z"))
+        precondition(snapshot.metrics[2].usedPercent == 100 && snapshot.metrics[3].usedPercent == 0)
+        precondition(snapshot.metrics[3].deadlineAt == nil, "A full quota without a reset must not invent one")
+        precondition(snapshot.primaryMetric?.id == "gemini-5h" && snapshot.widgetPrimaryMetric?.id == "gemini-5h")
+        let cloud = String(decoding: try CloudUsageSnapshot(snapshot: snapshot).encoded(), as: UTF8.self)
+        precondition(!cloud.contains("fixture@example.com") && !cloud.contains("csrf"))
+        for fraction in ["null", "true", "-0.01", "1.01", "\"NaN\"", "\"0.5\""] {
+            let invalid = Data("{\"response\":{\"groups\":[{\"displayName\":\"Gemini Models\",\"buckets\":[{\"bucketId\":\"gemini-5h\",\"window\":\"5h\",\"remainingFraction\":\(fraction)}]}]}}".utf8)
+            do { _ = try AntigravityProvider.map(data: invalid); preconditionFailure("Invalid agy quota accepted") }
+            catch is UsageError { }
+        }
+        for invalid in ["{}", "{\"response\":{}}", "{\"response\":{\"groups\":[]}}"] {
+            do { _ = try AntigravityProvider.map(data: Data(invalid.utf8)); preconditionFailure("Missing agy quota accepted") }
+            catch is UsageError { }
+        }
+        let startup = """
+        I0000 server.go:1115] Language server listening on random port at 32100 for HTTP
+        I0000 server_oauth.go:221] applyAuthResult: email=fixture@example.com, authMethod=consumer, quotaProject=
+        """
+        precondition(AntigravityProvider.runtime(from: startup) == .init(port: 32100, account: "fixture@example.com"))
+        precondition(AntigravityProvider.runtime(from: startup.replacingOccurrences(of: "32100", with: "70000")) == nil)
+        precondition(AntigravityProvider.runtime(from: "Language server listening on random port at 32100 for HTTP") == nil)
+        precondition(AntigravityProvider.runtime(from: startup.replacingOccurrences(of: "for HTTP", with: "for HTTPS")) == nil)
+        for port in [-1, 0, 65536] {
+            do { _ = try AntigravityProvider.quotaRequest(port: port, csrf: "fixture-csrf"); preconditionFailure("Invalid local port accepted") }
+            catch is UsageError { }
+        }
+        for csrf in ["", "fixture\r\nCookie: bad", "bad/token"] {
+            do { _ = try AntigravityProvider.quotaRequest(port: 32100, csrf: csrf); preconditionFailure("Invalid CSRF accepted") }
+            catch is UsageError { }
+        }
+        precondition(ProviderArchive.decode(["antigravity"]) == [.antigravity])
+    }
+
+    private static func antigravityQueriesOnlyLocalQuota() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [AGYQuotaProtocol.self]
+        let provider = AntigravityProvider(session: URLSession(configuration: configuration))
+        for status in [200, 302, 401, 403, 429, 500] {
+            AGYQuotaProtocol.status = status
+            do {
+                let data = try await provider.readQuota(port: 32100, csrf: "fixture-csrf")
+                precondition(status == 200 && data == Data("{}".utf8))
+            } catch let error as UsageError {
+                precondition(status != 200)
+                precondition(error.requiresSignIn == (status == 401 || status == 403))
+                precondition(!error.localizedDescription.contains("private-fixture-body"))
+            }
+        }
+    }
+
     private static func kiroMapsPreciseCreditsAndExtras() throws {
         let usage = """
         {
@@ -1699,6 +1774,25 @@ struct SelfTest {
         ]) == symlink.path)
     }
 
+    private static func deadlineHoverShowsPreciseTime() {
+        let now = DateParsing.date(from: "2030-01-01T00:00:00Z")!
+        let deadline = now.addingTimeInterval(2 * 86_400 + 3 * 3_600 + 4 * 60 + 1)
+        let metric = UsageMetric(id: "weekly", title: "周额度", usedPercent: 0, deadlineAt: deadline)
+        let utc = TimeZone(secondsFromGMT: 0)!
+        precondition(metric.deadlineHelp(at: now, timeZone: utc)
+            == "剩余 2 天 3 小时 5 分钟\n重置时间：2030-01-03 03:04")
+        precondition(metric.deadlineHelp(at: now, timeZone: TimeZone(secondsFromGMT: 8 * 3_600)!)?
+            .hasSuffix("2030-01-03 11:04") == true)
+        precondition(metric.deadlineHelp(at: deadline.addingTimeInterval(1), timeZone: utc)
+            == "剩余 0 天 0 小时 0 分钟\n重置时间：2030-01-03 03:04")
+        let expiration = UsageMetric(id: "trial", title: "试用", usedPercent: 0,
+                                     deadlineAt: deadline, deadlineKind: .expiration)
+        precondition(expiration.deadlineHelp(at: deadline.addingTimeInterval(-1), timeZone: utc)
+            == "剩余 0 天 0 小时 1 分钟\n到期时间：2030-01-03 03:04")
+        let unknown = UsageMetric(id: "unknown", title: "额度", usedPercent: 0, deadlineAt: nil)
+        precondition(unknown.deadlineHelp(at: now) == nil)
+    }
+
     private static func suggestedUsageTracksElapsedWindow() {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         let metric = UsageMetric(
@@ -1825,4 +1919,32 @@ private final class APIAccountTestDefaults: UserDefaults {
     override func double(forKey key: String) -> Double { values[key] as? Double ?? 0 }
     override func object(forKey key: String) -> Any? { values[key] }
     override func set(_ value: Any?, forKey key: String) { values[key] = value }
+}
+
+private final class AGYQuotaProtocol: URLProtocol, @unchecked Sendable {
+    static var status = 200
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        let url = request.url!
+        precondition(url.scheme == "http" && url.host == "127.0.0.1" && url.port == 32100)
+        precondition(url.path == AntigravityProvider.quotaPath && request.httpMethod == "POST")
+        precondition(request.value(forHTTPHeaderField: "X-Codeium-Csrf-Token") == "fixture-csrf")
+        precondition(request.value(forHTTPHeaderField: "Authorization") == nil && request.value(forHTTPHeaderField: "Cookie") == nil)
+        // URLSession may move an HTTP body into a stream before handing it to URLProtocol.
+        var body = request.httpBody
+        if body == nil, let stream = request.httpBodyStream {
+            stream.open(); defer { stream.close() }
+            var bytes = [UInt8](repeating: 0, count: 1024)
+            let count = stream.read(&bytes, maxLength: bytes.count)
+            if count > 0 { body = Data(bytes.prefix(count)) }
+        }
+        let payload = try! JSONSerialization.jsonObject(with: body!) as! [String: Any]
+        precondition(payload["forceRefresh"] as? Bool == true && payload.dictionary("request")?.isEmpty == true)
+        let data = Data((Self.status == 200 ? "{}" : "private-fixture-body").utf8)
+        client?.urlProtocol(self, didReceive: HTTPURLResponse(url: url, statusCode: Self.status, httpVersion: nil, headerFields: nil)!, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: data)
+        client?.urlProtocolDidFinishLoading(self)
+    }
+    override func stopLoading() {}
 }

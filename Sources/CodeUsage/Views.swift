@@ -449,6 +449,14 @@ struct DashboardView: View {
                             .frame(width: 14, height: 14)
                     }
                 }
+
+                Divider()
+
+                Button {
+                    NSApplication.shared.terminate(nil)
+                } label: {
+                    Label("退出", systemImage: "power")
+                }
             } label: {
                 Image(systemName: "gearshape")
                     .font(.system(size: 10, weight: .medium))
@@ -461,14 +469,6 @@ struct DashboardView: View {
             .help(settingsMenuHelp)
             .accessibilityLabel("设置与链接")
 
-            Button {
-                NSApplication.shared.terminate(nil)
-            } label: {
-                Label("退出", systemImage: "power")
-            }
-                .buttonStyle(CompactActionButtonStyle())
-            .font(.caption)
-            .help("退出 CodeUsage")
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
@@ -581,7 +581,7 @@ private struct GitHubMarkIcon: View {
     }
 }
 
-private struct PlanBadge: View {
+struct PlanBadge: View {
     let text: String
 
     private let maximumTextWidth: CGFloat = 104
@@ -818,7 +818,7 @@ private struct ProviderCard: View {
         switch provider {
         case .cursor, .kiro, .qoder:
             return "chevron.left.forwardslash.chevron.right"
-        case .codex, .claude, .devin, .deepseek, .openai:
+        case .codex, .claude, .antigravity, .devin, .deepseek, .openai:
             return "macwindow"
         }
     }
@@ -833,6 +833,7 @@ private struct ProviderCard: View {
         case .codex: return L10n.text("在终端启动 Codex")
         case .cursor: return L10n.text("在终端启动 Cursor CLI")
         case .claude: return L10n.text("在终端启动 Claude Code")
+        case .antigravity: return L10n.text("在终端启动 Antigravity CLI")
         case .kiro: return L10n.text("在终端启动 Kiro CLI")
         case .qoder: return L10n.text("在终端启动 Qoder CLI")
         case .devin: return "Devin"
@@ -953,7 +954,7 @@ private struct ProviderCard: View {
     }
 
     private struct SharedMetricTimeline: Equatable {
-        let deadline: String
+        let metric: UsageMetric
         let suggestedPercent: Int?
     }
 
@@ -964,7 +965,11 @@ private struct ProviderCard: View {
         let deadlines = progressMetrics.compactMap { $0.deadlineDescription() }
         guard deadlines.count == progressMetrics.count,
               let deadline = deadlines.first,
-              deadlines.dropFirst().allSatisfy({ $0 == deadline })
+              deadlines.dropFirst().allSatisfy({ $0 == deadline }),
+              let first = progressMetrics.first,
+              progressMetrics.allSatisfy({
+                  $0.deadlineAt == first.deadlineAt && $0.deadlineKind == first.deadlineKind
+              })
         else { return nil }
 
         let suggestions = progressMetrics.compactMap {
@@ -980,7 +985,7 @@ private struct ProviderCard: View {
         }
 
         return SharedMetricTimeline(
-            deadline: deadline,
+            metric: first,
             suggestedPercent: suggestedPercent
         )
     }
@@ -1001,7 +1006,7 @@ private struct ProviderCard: View {
                 Spacer(minLength: 4)
                 if let timeline {
                     HStack(spacing: 3) {
-                        Text(timeline.deadline)
+                        MetricDeadlineText(metric: timeline.metric)
                             .foregroundStyle(.secondary)
                         if let suggested = timeline.suggestedPercent {
                             Text("·")
@@ -1062,9 +1067,8 @@ private struct ProviderCard: View {
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.primary)
                         .monospacedDigit()
-                    if showsInlineTimeline,
-                       let deadline = metric.deadlineDescription() {
-                        Text("· \(deadline)")
+                    if showsInlineTimeline, metric.deadlineAt != nil {
+                        MetricDeadlineText(metric: metric, prefix: "· ")
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
@@ -1732,6 +1736,7 @@ struct ProviderAppIcon: View {
         case .codex: return "sparkles"
         case .cursor: return "cube"
         case .claude: return "asterisk"
+        case .antigravity: return "sparkles"
         case .kiro: return "wand.and.stars"
         case .qoder: return "q.square"
         case .devin: return "d.circle"
@@ -1789,7 +1794,7 @@ enum ProviderAppLauncher {
 
     private static func candidates(for provider: ProviderKind) -> [ApplicationCandidate] {
         switch provider {
-        case .openai: return []
+        case .openai, .antigravity: return []
         case .devin:
             return [ApplicationCandidate(title: "打开 Devin 客户端", bundleIdentifiers: ["com.exafunction.windsurf"],
                 paths: ["/Applications/Devin.app", ProcessUtils.expandedHome("~/Applications/Devin.app")])]
@@ -1878,5 +1883,22 @@ enum ProviderAppLauncher {
         guard !value.allSatisfy({ $0.isLetter || $0.isNumber || "/._-".contains($0) })
         else { return value }
         return "'\(value.replacingOccurrences(of: "'", with: "'\\''"))'"
+    }
+}
+
+struct MetricDeadlineText: View {
+    let metric: UsageMetric
+    var prefix = ""
+    @State private var hoverDate = Date()
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 60)) { context in
+            let date = max(hoverDate, context.date)
+            Text(prefix + (metric.deadlineDescription(at: date) ?? ""))
+                .help(metric.deadlineHelp(at: date) ?? "")
+                .onHover { hovering in
+                    if hovering { hoverDate = Date() }
+                }
+        }
     }
 }

@@ -240,3 +240,18 @@
 "API 密钥读取失败" = "API-Schlüssel konnten nicht gelesen werden";
 
 "API 密钥保存失败" = "API-Schlüssel konnten nicht gespeichert werden";
+
+/* Antigravity CLI */
+"在终端启动 Antigravity CLI" = "Antigravity CLI im Terminal starten";
+"未找到 agy，请先安装 Antigravity CLI 或 Gemini App" = "agy nicht gefunden. Antigravity CLI oder Gemini App installieren";
+"无法连接 agy 本机用量接口，请稍后重试" = "Keine Verbindung zum lokalen agy-Kontingentdienst. Später erneut versuchen";
+"agy 用量响应格式不正确" = "Ungültige agy-Kontingentantwort";
+"agy 本机接口地址不正确" = "Ungültige lokale agy-Dienstadresse";
+"agy 未返回可用额度，请运行 agy 并检查 /usage" = "agy hat kein Kontingent zurückgegeben. /usage in agy prüfen";
+"请先运行 agy 完成登录，再刷新 CodeUsage" = "Mit agy anmelden und CodeUsage aktualisieren";
+"无法启动 agy 用量查询" = "agy-Kontingentabfrage konnte nicht gestartet werden";
+"agy 用量查询超时，请先运行 agy 确认登录后重试" = "Zeitüberschreitung der agy-Abfrage. Anmeldung in agy prüfen und erneut versuchen";
+
+"deadline.remaining" = "Verbleibend: %d Tage %d Stunden %d Minuten";
+"deadline.reset.at" = "Zurücksetzung: %@";
+"deadline.expiration.at" = "Ablauf: %@";

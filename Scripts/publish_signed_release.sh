@@ -311,6 +311,7 @@ SOURCE_ASSETS=(
   provider-codex.svg
   provider-cursor.svg
   provider-claude.svg
+  provider-antigravity.svg
   provider-kiro.svg
   provider-openai.svg
   provider-devin.svg

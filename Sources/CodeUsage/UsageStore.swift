@@ -10,6 +10,7 @@ final class UsageStore: ObservableObject {
         .cursor: ProviderDisplayState(),
         .claude: ProviderDisplayState(),
         .kiro: ProviderDisplayState(),
+        .antigravity: ProviderDisplayState(),
         .qoder: ProviderDisplayState(),
         .devin: ProviderDisplayState(),
         .deepseek: ProviderDisplayState(),
@@ -35,6 +36,7 @@ final class UsageStore: ObservableObject {
     private let cursor = CursorProvider()
     private let claude = ClaudeCodeProvider()
     private let kiro = KiroProvider()
+    private let antigravity = AntigravityProvider()
     private let qoder = QoderProvider()
     private let devin = DevinProvider()
     private let deepseek = DeepSeekProvider()
@@ -146,6 +148,9 @@ final class UsageStore: ObservableObject {
             tasks.append(Task {
                 await self.capture(provider: .claude) { try await self.claude.fetch() }
             })
+        }
+        if providersToRefresh.contains(.antigravity) {
+            tasks.append(Task { await self.capture(provider: .antigravity) { try await self.antigravity.fetch() } })
         }
         if providersToRefresh.contains(.kiro) {
             tasks.append(Task {

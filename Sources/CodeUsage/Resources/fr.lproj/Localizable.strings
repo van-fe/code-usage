@@ -241,3 +241,18 @@
 "API 密钥读取失败" = "Impossible de lire les clés API";
 
 "API 密钥保存失败" = "Impossible d’enregistrer les clés API";
+
+/* Antigravity CLI */
+"在终端启动 Antigravity CLI" = "Lancer Antigravity CLI dans le terminal";
+"未找到 agy，请先安装 Antigravity CLI 或 Gemini App" = "agy est introuvable. Installez Antigravity CLI ou Gemini App";
+"无法连接 agy 本机用量接口，请稍后重试" = "Connexion au service local de quotas agy impossible. Réessayez plus tard";
+"agy 用量响应格式不正确" = "Réponse de quota agy invalide";
+"agy 本机接口地址不正确" = "Adresse du service local agy invalide";
+"agy 未返回可用额度，请运行 agy 并检查 /usage" = "agy n’a renvoyé aucun quota. Vérifiez /usage dans agy";
+"请先运行 agy 完成登录，再刷新 CodeUsage" = "Connectez-vous avec agy, puis actualisez CodeUsage";
+"无法启动 agy 用量查询" = "Impossible de démarrer la requête de quota agy";
+"agy 用量查询超时，请先运行 agy 确认登录后重试" = "Délai de la requête agy dépassé. Vérifiez votre connexion dans agy et réessayez";
+
+"deadline.remaining" = "Temps restant : %d j %d h %d min";
+"deadline.reset.at" = "Réinitialisation : %@";
+"deadline.expiration.at" = "Expiration : %@";

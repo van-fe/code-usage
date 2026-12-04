@@ -53,6 +53,7 @@ enum ProviderKind: String, CaseIterable, Identifiable, Hashable, Sendable {
     case cursor
     case claude
     case kiro
+    case antigravity
     case qoder
     case devin
     case deepseek
@@ -65,6 +66,7 @@ enum ProviderKind: String, CaseIterable, Identifiable, Hashable, Sendable {
         case .codex: return "Codex"
         case .cursor: return "Cursor"
         case .claude: return "Claude Code"
+        case .antigravity: return "Antigravity"
         case .kiro: return "Kiro"
         case .qoder: return "Qoder"
         case .devin: return "Devin"
@@ -78,6 +80,7 @@ enum ProviderKind: String, CaseIterable, Identifiable, Hashable, Sendable {
         case .codex: return "C"
         case .cursor: return "↗"
         case .claude: return "CC"
+        case .antigravity: return "A"
         case .kiro: return "K"
         case .qoder: return "Q"
         case .devin: return "D"
@@ -112,6 +115,8 @@ enum ProviderInstallation {
 
     static func isInstalled(_ provider: ProviderKind) -> Bool {
         switch provider {
+        case .antigravity:
+            return cliExecutable(for: .antigravity) != nil
         case .openai:
             return false // API accounts are user-configured and tracked separately.
         case .devin:
@@ -172,6 +177,9 @@ enum ProviderInstallation {
 
     static func loginCommand(for provider: ProviderKind) -> String? {
         switch provider {
+        case .antigravity:
+            guard let path = cliExecutable(for: .antigravity) else { return nil }
+            return shellQuoted(path)
         case .codex:
             return loginCommand(
                 named: "codex",
@@ -258,6 +266,13 @@ enum ProviderInstallation {
 
     static func cliExecutable(for provider: ProviderKind) -> String? {
         switch provider {
+        case .antigravity:
+            return executable(named: "agy", candidates: [
+                "~/.local/bin/agy", "~/.antigravity/bin/agy", "~/.gemini/antigravity-cli/bin/agy",
+                "/opt/homebrew/bin/agy", "/usr/local/bin/agy",
+                "/Applications/Gemini.app/Contents/Helpers/agy", "~/Applications/Gemini.app/Contents/Helpers/agy",
+                "/Applications/Antigravity.app/Contents/Helpers/agy", "~/Applications/Antigravity.app/Contents/Helpers/agy"
+            ])
         case .codex:
             return executable(
                 named: "codex",
@@ -509,6 +524,24 @@ struct UsageMetric: Identifiable, Equatable, Sendable {
         }
         let days = Int(ceil(interval / 86_400))
         return L10n.format("\(prefix).days", days)
+    }
+
+    func deadlineHelp(at date: Date = Date(), timeZone: TimeZone = .current) -> String? {
+        guard let deadlineAt else { return nil }
+        let minutes = Int(ceil(max(0, deadlineAt.timeIntervalSince(date)) / 60))
+        let remaining = L10n.format(
+            "deadline.remaining", minutes / 1_440, minutes % 1_440 / 60, minutes % 60
+        )
+        let formatter = DateFormatter()
+        formatter.locale = L10n.locale
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.timeZone = timeZone
+        formatter.dateFormat = "yyyy-MM-dd HH:mm"
+        let timestamp = L10n.format(
+            deadlineKind == .expiration ? "deadline.expiration.at" : "deadline.reset.at",
+            formatter.string(from: deadlineAt)
+        )
+        return remaining + "\n" + timestamp
     }
 
     func suggestedUsedPercent(at date: Date = Date()) -> Double? {

@@ -192,3 +192,18 @@
 "API 密钥读取失败" = "API 密钥读取失败";
 
 "API 密钥保存失败" = "API 密钥保存失败";
+
+/* Antigravity CLI */
+"在终端启动 Antigravity CLI" = "在终端启动 Antigravity CLI";
+"未找到 agy，请先安装 Antigravity CLI 或 Gemini App" = "未找到 agy，请先安装 Antigravity CLI 或 Gemini App";
+"无法连接 agy 本机用量接口，请稍后重试" = "无法连接 agy 本机用量接口，请稍后重试";
+"agy 用量响应格式不正确" = "agy 用量响应格式不正确";
+"agy 本机接口地址不正确" = "agy 本机接口地址不正确";
+"agy 未返回可用额度，请运行 agy 并检查 /usage" = "agy 未返回可用额度，请运行 agy 并检查 /usage";
+"请先运行 agy 完成登录，再刷新 CodeUsage" = "请先运行 agy 完成登录，再刷新 CodeUsage";
+"无法启动 agy 用量查询" = "无法启动 agy 用量查询";
+"agy 用量查询超时，请先运行 agy 确认登录后重试" = "agy 用量查询超时，请先运行 agy 确认登录后重试";
+
+"deadline.remaining" = "剩余 %d 天 %d 小时 %d 分钟";
+"deadline.reset.at" = "重置时间：%@";
+"deadline.expiration.at" = "到期时间：%@";

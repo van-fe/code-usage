@@ -6,7 +6,7 @@ English | [简体中文](README.zh-CN.md)
   <img src="Assets/AppIcon-1024.png" width="112" alt="CodeUsage app icon">
 </p>
 
-CodeUsage is a lightweight, native macOS menu bar app for Codex, Cursor, Claude Code, Kiro, Qoder, Devin, and DeepSeek clients, plus configurable DeepSeek, OpenAI, OpenRouter, and custom API accounts.
+CodeUsage is a lightweight, native macOS menu bar app for Codex, Cursor, Claude Code, Antigravity (agy), Kiro, Qoder, Devin, and DeepSeek clients, plus configurable DeepSeek, OpenAI, OpenRouter, and custom API accounts.
 
 Project homepage: <https://github.com/van-fe/code-usage>
 
@@ -52,6 +52,7 @@ The screenshots below use illustrative usage figures and spending amounts.
 | Codex | Server-provided 5-hour, 7-day, monthly, and other plan windows, plus available extra Credits | Install and sign in to Codex CLI, Codex App, or ChatGPT App with Codex |
 | Cursor | Personal plan allowance or reported progress and personal spending; team or organization totals when available | Install and sign in to Cursor |
 | Claude Code | The current Claude account's shared 5-hour and 7-day subscription quotas | Install and sign in to Claude Code CLI |
+| Antigravity (agy) | Per-model-group 5-hour and weekly remaining quota and reset times | Install and sign in to agy; the helper bundled in Gemini App is also supported |
 | Kiro | Monthly plan Credits and purchased Add-ons when supported by the sign-in method and returned by the API | Install and sign in to Kiro IDE or Kiro CLI |
 | Qoder | Plan Credits, Add-ons returned by the API, and shared organization Credits | Install and sign in to Qoder IDE or Qoder CLI; keep the IDE running if only the IDE is installed |
 | Devin Desktop | Daily/weekly quotas, extra-usage balances, ACU, dollar usage, or legacy Credits returned by the service | Install and sign in to Devin Desktop |
@@ -91,6 +92,14 @@ Shows 5-hour, 7-day, monthly, and other plan windows. Business and Enterprise pe
 ### Claude Code
 
 Shows the current Claude account’s 5-hour and 7-day subscription quotas. Claude and Claude Code share these quotas.
+
+### Antigravity (agy)
+
+Run `agy` and sign in, then refresh CodeUsage. If Gemini App is installed, its bundled `Contents/Helpers/agy` is detected automatically. The card displays Gemini and other model groups separately, with their 5-hour and weekly windows. The current agy account appears below the metrics.
+
+CodeUsage starts a temporary agy process and queries its local `RetrieveUserQuotaSummary` RPC, the source used by `/usage`. agy handles authentication itself. The process exits after the query; CodeUsage does not read Chrome, import login tokens, submit model prompts, or grant workspace trust.
+
+[Official agy usage guide](https://antigravity.google/docs/cli/commands/usage/).
 
 ### Kiro
 
@@ -173,6 +182,7 @@ Official builds use Apple Developer ID signing and Apple notarization. Download 
 | Codex | `codex app-server`, using `account/rateLimits/read` |
 | Cursor | Client state database and `Cursor Safe Storage` in Keychain |
 | Claude Code | OAuth sign-in state saved by Claude Code |
+| Antigravity (agy) | Read-only quota RPC in a temporary local agy process; authentication handled by agy |
 | Kiro | IDE or CLI sign-in records |
 | Qoder | CLI usage interface or the local IDE JSON-RPC service |
 | Devin Desktop | Client SQLite sign-in state |
