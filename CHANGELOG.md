@@ -22,6 +22,18 @@
 * Store all manually added API keys in one Keychain item, cache vault access once per app session, and safely migrate legacy per-account items.
 * Simplify interface copy, shorten authorization messages, and remove defensive explanations from the English and Chinese documentation.
 
+## [0.16.0](https://github.com/van-fe/code-usage/compare/v0.15.0...v0.16.0) (2026-12-04)
+
+
+### Features
+
+* add Antigravity quotas and precise reset details ([b645ad3](https://github.com/van-fe/code-usage/commit/b645ad3a2f0d1a528fea8f6c279c7c42e36dac08))
+
+
+### Bug Fixes
+
+* simplify deadline fixture for older Swift compilers ([82512f7](https://github.com/van-fe/code-usage/commit/82512f76372a39af6791a2fcafe7135f278b5eee))
+
 ## [0.15.0](https://github.com/van-fe/code-usage/compare/v0.14.0...v0.15.0) (2026-12-01)
 
 
