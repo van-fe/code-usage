@@ -518,6 +518,9 @@ struct UsageMetric: Identifiable, Equatable, Sendable {
             ? "deadline.expiration"
             : "deadline.reset"
         if interval <= 0 { return L10n.text("\(prefix).imminent") }
+        if interval < 3_600 {
+            return L10n.format("\(prefix).minutes", Int(ceil(interval / 60)))
+        }
         let hours = Int(interval / 3_600)
         if hours < 24 {
             return L10n.format("\(prefix).hours", max(hours, 1))

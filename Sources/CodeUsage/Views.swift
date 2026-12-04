@@ -1894,11 +1894,17 @@ struct MetricDeadlineText: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
             let date = max(hoverDate, context.date)
-            Text(prefix + (metric.deadlineDescription(at: date) ?? ""))
-                .help(metric.deadlineHelp(at: date) ?? "")
-                .onHover { hovering in
-                    if hovering { hoverDate = Date() }
-                }
+            HStack(spacing: 3) {
+                Text(prefix + (metric.deadlineDescription(at: date) ?? ""))
+                Image(systemName: "exclamationmark.circle")
+                    .font(.system(size: 9))
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel(L10n.text("deadline.details"))
+                    .arrowHoverHelp(metric.deadlineHelp(at: date) ?? "", width: 260)
+                    .onHover { hovering in
+                        if hovering { hoverDate = Date() }
+                    }
+            }
         }
     }
 }

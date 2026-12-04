@@ -60,6 +60,7 @@ struct SelfTest {
         try clientProvidersMapUsage()
         try clientProvidersValidateCredentialsAndRequests()
         subscriptionSimulationBuildsFourCategories()
+        deadlineDescriptionsUseMinutesBelowOneHour()
         deadlineHoverShowsPreciseTime()
         suggestedUsageTracksElapsedWindow()
         print("CodeUsage mapper tests passed")
@@ -1772,6 +1773,26 @@ struct SelfTest {
             misleadingDirectory.path,
             symlink.path
         ]) == symlink.path)
+    }
+
+    private static func deadlineDescriptionsUseMinutesBelowOneHour() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let cases: [(TimeInterval, String)] = [
+            (1, "1 分钟"), (60, "1 分钟"), (61, "2 分钟"),
+            (2_520, "42 分钟"), (3_540, "59 分钟"),
+            (3_599, "60 分钟"), (3_600, "1 小时"), (7_200, "2 小时")
+        ]
+        for kind in [UsageMetric.DeadlineKind.reset, .expiration] {
+            let action = kind == .reset ? "重置" : "到期"
+            for (interval, duration) in cases {
+                let metric = UsageMetric(id: "countdown", title: "额度", usedPercent: 0,
+                    deadlineAt: now.addingTimeInterval(interval), deadlineKind: kind)
+                precondition(metric.deadlineDescription(at: now) == duration + "后" + action)
+            }
+            let past = UsageMetric(id: "past", title: "额度", usedPercent: 0,
+                deadlineAt: now.addingTimeInterval(-1), deadlineKind: kind)
+            precondition(past.deadlineDescription(at: now) == "即将" + action)
+        }
     }
 
     private static func deadlineHoverShowsPreciseTime() {

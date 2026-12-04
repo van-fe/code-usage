@@ -255,3 +255,7 @@
 "deadline.remaining" = "Verbleibend: %d Tage %d Stunden %d Minuten";
 "deadline.reset.at" = "Zurücksetzung: %@";
 "deadline.expiration.at" = "Ablauf: %@";
+
+"deadline.reset.minutes" = "Reset in %d Min.";
+"deadline.expiration.minutes" = "Läuft in %d Minuten ab";
+"deadline.details" = "Genaue Zeit anzeigen";

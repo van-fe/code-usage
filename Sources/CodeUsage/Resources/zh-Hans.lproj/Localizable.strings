@@ -207,3 +207,7 @@
 "deadline.remaining" = "剩余 %d 天 %d 小时 %d 分钟";
 "deadline.reset.at" = "重置时间：%@";
 "deadline.expiration.at" = "到期时间：%@";
+
+"deadline.reset.minutes" = "%d 分钟后重置";
+"deadline.expiration.minutes" = "%d 分钟后到期";
+"deadline.details" = "查看具体时间";

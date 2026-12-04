@@ -298,3 +298,7 @@
 "deadline.remaining" = "剩餘 %d 天 %d 小時 %d 分鐘";
 "deadline.reset.at" = "重置時間：%@";
 "deadline.expiration.at" = "到期時間：%@";
+
+"deadline.reset.minutes" = "%d 分鐘後重置";
+"deadline.expiration.minutes" = "%d 分鐘後到期";
+"deadline.details" = "查看具體時間";

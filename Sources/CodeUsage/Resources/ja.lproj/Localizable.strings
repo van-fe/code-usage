@@ -240,3 +240,7 @@
 "deadline.remaining" = "残り %d 日 %d 時間 %d 分";
 "deadline.reset.at" = "リセット日時：%@";
 "deadline.expiration.at" = "有効期限：%@";
+
+"deadline.reset.minutes" = "%d 分後にリセット";
+"deadline.expiration.minutes" = "%d 分後に期限切れ";
+"deadline.details" = "正確な日時を表示";

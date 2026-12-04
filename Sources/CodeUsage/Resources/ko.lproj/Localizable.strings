@@ -240,3 +240,7 @@
 "deadline.remaining" = "%d일 %d시간 %d분 남음";
 "deadline.reset.at" = "초기화 시간: %@";
 "deadline.expiration.at" = "만료 시간: %@";
+
+"deadline.reset.minutes" = "%d분 후 초기화";
+"deadline.expiration.minutes" = "%d분 후 만료";
+"deadline.details" = "정확한 시간 보기";

@@ -256,3 +256,7 @@
 "deadline.remaining" = "Temps restant : %d j %d h %d min";
 "deadline.reset.at" = "Réinitialisation : %@";
 "deadline.expiration.at" = "Expiration : %@";
+
+"deadline.reset.minutes" = "Réinit. dans %d min";
+"deadline.expiration.minutes" = "Expire dans %d minutes";
+"deadline.details" = "Voir l’heure exacte";

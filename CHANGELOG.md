@@ -16,6 +16,9 @@
 
 ### Bug Fixes
 
+* Display reset and expiration countdowns in minutes when less than one hour remains.
+* Move precise remaining time and deadline details into the tooltip on a trailing exclamation icon.
+
 * Include the current UTC day in OpenAI cost queries and use the configured cycle start for spending and token reports.
 * Display empty cost reports as unavailable instead of zero spending or 100% remaining.
 * Keep account settings open during paste and support standard editing shortcuts.

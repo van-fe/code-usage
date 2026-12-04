@@ -425,3 +425,7 @@
 "deadline.remaining" = "%d days %d hours %d minutes remaining";
 "deadline.reset.at" = "Resets at: %@";
 "deadline.expiration.at" = "Expires at: %@";
+
+"deadline.reset.minutes" = "Resets in %d minutes";
+"deadline.expiration.minutes" = "Expires in %d minutes";
+"deadline.details" = "View exact time";
