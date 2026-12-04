@@ -1776,7 +1776,8 @@ struct SelfTest {
 
     private static func deadlineHoverShowsPreciseTime() {
         let now = DateParsing.date(from: "2030-01-01T00:00:00Z")!
-        let deadline = now.addingTimeInterval(2 * 86_400 + 3 * 3_600 + 4 * 60 + 1)
+        // 2 days, 3 hours, 4 minutes, and 1 second.
+        let deadline = now.addingTimeInterval(183_841)
         let metric = UsageMetric(id: "weekly", title: "周额度", usedPercent: 0, deadlineAt: deadline)
         let utc = TimeZone(secondsFromGMT: 0)!
         precondition(metric.deadlineHelp(at: now, timeZone: utc)
