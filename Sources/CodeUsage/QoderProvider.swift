@@ -871,7 +871,8 @@ actor QoderProvider {
             metrics: metrics,
             fetchedAt: now,
             note: notes.isEmpty ? nil : notes.joined(separator: " · "),
-            subscriptionCategory: .inferred(from: planName)
+            subscriptionCategory: .inferred(from: planName),
+            isUsageBlocked: usageObject["isQuotaExceeded"] as? Bool == true
         )
     }
 
@@ -937,7 +938,8 @@ actor QoderProvider {
                 remaining: bucket.remaining,
                 unit: bucket.unit
             ),
-            showsProgress: bucket.percentage != nil
+            showsProgress: bucket.percentage != nil,
+            isAvailable: bucket.available != false
         ))
     }
 

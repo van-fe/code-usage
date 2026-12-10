@@ -48,13 +48,13 @@ enum SubscriptionSimulation {
         snapshots += [
             ProviderSnapshot(provider: .antigravity, planName: nil, metrics: [
                 UsageMetric(id: "gemini-5h", title: "Gemini · 5 小时额度", usedPercent: 5,
-                            deadlineAt: now.addingTimeInterval(3600), windowDuration: 18000, group: .included),
+                            deadlineAt: now.addingTimeInterval(3600), windowDuration: 18000, group: .included, quotaPoolID: "Gemini Models"),
                 UsageMetric(id: "gemini-weekly", title: "Gemini · 7 天额度", usedPercent: 2,
-                            deadlineAt: now.addingTimeInterval(86400), windowDuration: 604800, group: .included),
+                            deadlineAt: now.addingTimeInterval(86400), windowDuration: 604800, group: .included, quotaPoolID: "Gemini Models"),
                 UsageMetric(id: "3p-5h", title: "Claude / GPT · 5 小时额度", usedPercent: 0,
-                            deadlineAt: nil, windowDuration: 18000, group: .included),
+                            deadlineAt: nil, windowDuration: 18000, group: .included, quotaPoolID: "Claude and GPT models"),
                 UsageMetric(id: "3p-weekly", title: "Claude / GPT · 7 天额度", usedPercent: 0,
-                            deadlineAt: nil, windowDuration: 604800, group: .included)
+                            deadlineAt: nil, windowDuration: 604800, group: .included, quotaPoolID: "Claude and GPT models")
             ], fetchedAt: now, note: "示例数据", subscriptionCategory: category),
             ProviderSnapshot(provider: .openai, planName: "API Demo", metrics: [
                 UsageMetric(id: "monthly_cost", title: "本月组织消费", usedPercent: 0, deadlineAt: nil,

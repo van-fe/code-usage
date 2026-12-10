@@ -231,7 +231,9 @@ actor CodexProvider {
             metrics: metrics,
             fetchedAt: now,
             note: noteParts.isEmpty ? nil : noteParts.joined(separator: " · "),
-            subscriptionCategory: .inferred(from: plan)
+            subscriptionCategory: .inferred(from: plan),
+            isUsageBlocked: bucket["spendControlReached"] as? Bool == true ||
+                (bucket["rateLimitReachedType"] as? String).map { !$0.isEmpty } == true
         )
     }
 

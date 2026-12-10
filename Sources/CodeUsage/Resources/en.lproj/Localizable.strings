@@ -11,9 +11,11 @@
 "menu.cursor.reported_progress" = "Cursor · overall progress %d%% used";
 "menu.cursor.personal_spend_limit_remaining" = "Cursor · personal spend limit %d%% remaining";
 "deadline.expiration.days" = "Expires in %d days";
+"deadline.expiration.days_hours" = "Expires in %d d %d h";
 "deadline.expiration.hours" = "Expires in %d hours";
 "deadline.expiration.imminent" = "Expiring soon";
 "deadline.reset.days" = "Resets in %d days";
+"deadline.reset.days_hours" = "Resets in %d d %d h";
 "deadline.reset.hours" = "Resets in %d hours";
 "deadline.reset.imminent" = "Resetting soon";
 "error.exit_status" = "%@ (exit status %@)";
@@ -429,3 +431,5 @@
 "deadline.reset.minutes" = "Resets in %d minutes";
 "deadline.expiration.minutes" = "Expires in %d minutes";
 "deadline.details" = "View exact time";
+
+"menu.provider_available_metric" = "%@ %@ remaining %@";

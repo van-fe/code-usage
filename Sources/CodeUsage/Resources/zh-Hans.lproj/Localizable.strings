@@ -11,9 +11,11 @@
 "menu.cursor.reported_progress" = "Cursor · 综合进度已用 %d%%";
 "menu.cursor.personal_spend_limit_remaining" = "Cursor · 个人消费上限剩余 %d%%";
 "deadline.expiration.days" = "%d 天后到期";
+"deadline.expiration.days_hours" = "%d 天 %d 小时后到期";
 "deadline.expiration.hours" = "%d 小时后到期";
 "deadline.expiration.imminent" = "即将到期";
 "deadline.reset.days" = "%d 天后重置";
+"deadline.reset.days_hours" = "%d 天 %d 小时后重置";
 "deadline.reset.hours" = "%d 小时后重置";
 "deadline.reset.imminent" = "即将重置";
 "error.exit_status" = "%@ （状态码 %@）";
@@ -211,3 +213,5 @@
 "deadline.reset.minutes" = "%d 分钟后重置";
 "deadline.expiration.minutes" = "%d 分钟后到期";
 "deadline.details" = "查看具体时间";
+
+"menu.provider_available_metric" = "%@ %@剩余 %@";

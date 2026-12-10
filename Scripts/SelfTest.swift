@@ -1,5 +1,6 @@
 import Darwin
 import Foundation
+import Security
 
 @main
 struct SelfTest {
@@ -52,6 +53,8 @@ struct SelfTest {
         try apiCycleDatesAndProviderAllowances()
         try keychainInteractionIsScoped()
         try apiKeysShareVaultAndMigrateSafely()
+        try apiKeysMigrateTogetherAndStopAfterCancellation()
+        try await claudeCredentialsAreReadOnce()
         try apiAccountCredentialsReadOnce()
         try apiAccountsMigrateAndPreserveCorruptSettings()
         try apiAccountCustomMappingAndIsolation()
@@ -63,6 +66,8 @@ struct SelfTest {
         deadlineDescriptionsUseMinutesBelowOneHour()
         deadlineHoverShowsPreciseTime()
         suggestedUsageTracksElapsedWindow()
+        menuBarQuotasRespectAllProviderConstraints()
+        try menuBarMapperFlagsAndBudgets()
         print("CodeUsage mapper tests passed")
     }
 
@@ -116,6 +121,7 @@ struct SelfTest {
         let openAI = ProviderSnapshot(provider: .openai, planName: "API", metrics: cost, fetchedAt: now, note: nil)
         let allowance = try APICycleAllowance.apply(to: openAI, account: account, now: now)
         precondition(allowance.primaryMetric?.id == "cycle_allowance")
+        precondition(allowance.menuBarDisplayText == "98%")
         precondition(abs(allowance.metrics[0].remainingPercent - 97.535) < 0.000001)
         precondition(allowance.metrics[0].deadlineAt == period.end)
         guard case .quantity(let used?, let limit?, let remaining?, let unit) = allowance.metrics[0].value else { preconditionFailure("Missing allowance values") }
@@ -133,6 +139,7 @@ struct SelfTest {
         let balance = try DeepSeekProvider.mapAPI(data: Data("{\"is_available\":true,\"balance_infos\":[{\"currency\":\"CNY\",\"total_balance\":\"80\",\"granted_balance\":\"10\",\"topped_up_balance\":\"70\"}]}".utf8))
         let wallet = try APICycleAllowance.apply(to: balance, account: deepseek, now: now)
         precondition(wallet.metrics[0].usedPercent == 20)
+        precondition(wallet.menuBarDisplayText == "80%", "Reported balance is divided by the configured limit")
         precondition(wallet.metrics[0].deadlineAt == date("2026-12-15T00:00:00Z"))
         precondition(wallet.metrics[0].value == .quantity(used: 20, limit: 100, remaining: 80, unit: "CNY"))
         var custom = APIAccount(preset: .custom)
@@ -145,14 +152,17 @@ struct SelfTest {
         let response = try APIAccountProvider.mapCustom(data: Data("{\"data\":{\"used\":10}}".utf8), account: custom)
         let customAllowance = try APICycleAllowance.apply(to: response, account: custom, now: now)
         precondition(customAllowance.metrics[0].value == .quantity(used: 10, limit: 50, remaining: 40, unit: "USD"))
+        precondition(customAllowance.menuBarDisplayText == "80%")
         var router = APIAccount(preset: .openrouter)
         router.monthlyBudget = 100
         let usage = try APIAccountProvider.mapOpenRouter(data: Data("{\"data\":{\"usage\":250,\"usage_monthly\":12.5,\"limit\":null,\"limit_remaining\":null}}".utf8))
         let routerAllowance = try APICycleAllowance.apply(to: usage, account: router, now: now)
         precondition(routerAllowance.metrics[0].usedPercent == 12.5)
+        precondition(routerAllowance.menuBarDisplayText == "88%")
         router.cycleResetDay = 20
         let unknownPeriod = try APICycleAllowance.apply(to: usage, account: router, now: now)
         precondition(unknownPeriod.metrics[0].value == nil && !unknownPeriod.metrics[0].showsProgress)
+        precondition(unknownPeriod.menuBarDisplayText == nil, "Unknown usage must not invent budget remaining")
         for invalid in [0, 32] {
             account.cycleResetDay = invalid
             do { _ = try account.validated(); preconditionFailure("Invalid reset day accepted") }
@@ -292,6 +302,11 @@ struct SelfTest {
         }
         let startupKey = try startupCache.read(for: startupID) { _ in preconditionFailure("Startup key re-read") }
         precondition(startupRequests == 1 && startupKey == "fixture-startup")
+        var editedDuringStartup = APIAccountCredentialCache()
+        editedDuringStartup.remember("fixture-newly-saved", for: startupID)
+        editedDuringStartup.loadAtStartup([startupID]) { _ in [startupID: .success("fixture-old-startup")] }
+        let latestKey = try editedDuringStartup.read(for: startupID)
+        precondition(latestKey == "fixture-newly-saved")
         var cache = APIAccountCredentialCache()
         let first = UUID()
         let second = UUID()
@@ -317,6 +332,94 @@ struct SelfTest {
         cache.remove(for: first)
         let reloaded = try cache.read(for: first) { _ in reads += 1; return "fixture-reloaded" }
         precondition(reloaded == "fixture-reloaded" && reads == 4)
+    }
+
+    private static func apiKeysMigrateTogetherAndStopAfterCancellation() throws {
+        func check(_ condition: Bool) { precondition(condition) }
+        let ids = [UUID(), UUID(), UUID()]
+        var stored: Data?
+        var loads = 0, writes = 0, legacyReads = 0
+        var removed = Set<UUID>()
+        func makeVault() -> APIKeyVault {
+            APIKeyVault(load: { _ in loads += 1; return stored }, write: { data, _ in
+                writes += 1; stored = data
+            }, legacyRead: { id, _ in legacyReads += 1; return "fixture-\(id.uuidString)" },
+            legacyDelete: { removed.insert($0) })
+        }
+        let vault = makeVault()
+        let initial = vault.readAtStartup(ids + ids)
+        for id in ids { check(try initial[id]!.get() == "fixture-\(id.uuidString)") }
+        precondition(loads == 1 && writes == 1 && legacyReads == 3 && removed == Set(ids))
+        let restarted = makeVault()
+        for _ in 0..<5 {
+            let keys = restarted.readAtStartup(ids)
+            for id in ids { check(try keys[id]!.get() == "fixture-\(id.uuidString)") }
+        }
+        precondition(loads == 2 && writes == 1 && legacyReads == 3,
+                     "After migration, any number of accounts share one vault read per process")
+
+        var attempts: [UUID] = []
+        var partialWrites = 0, partialDeletes: [UUID] = []
+        let canceled = APIKeyVault(load: { _ in nil }, write: { _, interactive in
+            precondition(!interactive, "Canceling must not trigger another authorization prompt")
+            partialWrites += 1
+        }, legacyRead: { id, _ in
+            attempts.append(id)
+            if id == ids[1] { throw KeychainAccess.ReadFailure(status: errSecUserCanceled) }
+            return "fixture-readable"
+        }, legacyDelete: { partialDeletes.append($0) })
+        let partial = canceled.readAtStartup(ids)
+        check(try partial[ids[0]]!.get() == "fixture-readable")
+        for id in ids.dropFirst() {
+            guard case .failure = partial[id]! else { preconditionFailure("Canceled key was read") }
+        }
+        _ = canceled.readAtStartup(ids)
+        precondition(attempts == Array(ids.prefix(2)) && partialWrites == 1 && partialDeletes == [ids[0]])
+
+        var deniedWrites = 0, deniedReads = 0
+        let failedSave = APIKeyVault(load: { _ in nil }, write: { _, _ in
+            deniedWrites += 1; throw KeychainAccess.ReadFailure(status: errSecAuthFailed)
+        }, legacyRead: { _, _ in deniedReads += 1; return "fixture-retained" },
+        legacyDelete: { _ in preconditionFailure("Old item deleted after a failed aggregate write") })
+        for _ in 0..<2 {
+            let keys = failedSave.readAtStartup(ids)
+            for id in ids { check(try keys[id]!.get() == "fixture-retained") }
+        }
+        precondition(deniedWrites == 1 && deniedReads == 3)
+    }
+
+    private static func claudeCredentialsAreReadOnce() async throws {
+        final class Reader: @unchecked Sendable {
+            private let lock = NSLock()
+            private var reads = 0
+            let failsBackground: Bool
+            init(failsBackground: Bool = false) { self.failsBackground = failsBackground }
+            var count: Int { lock.lock(); defer { lock.unlock() }; return reads }
+            func read(_ interactive: Bool) throws -> ClaudeOAuth {
+                lock.lock(); defer { lock.unlock() }
+                reads += 1
+                if failsBackground && !interactive { throw KeychainAccess.ReadFailure(status: errSecAuthFailed) }
+                return ClaudeOAuth(accessToken: "fixture-access", refreshToken: "fixture-refresh", expiresAt: nil,
+                                   subscriptionType: "pro", rateLimitTier: nil, scopes: nil)
+            }
+        }
+        let reader = Reader()
+        let provider = ClaudeCodeProvider(credentialReader: { try reader.read($0) })
+        async let first = provider.loadCredentials()
+        async let second = provider.loadCredentials()
+        _ = try await (first, second)
+        for _ in 0..<10 { _ = try await provider.loadCredentials() }
+        precondition(reader.count == 1)
+        let deniedReader = Reader(failsBackground: true)
+        let denied = ClaudeCodeProvider(credentialReader: { try deniedReader.read($0) })
+        for _ in 0..<5 {
+            do { _ = try await denied.loadCredentials(); preconditionFailure("Denied credentials accepted") }
+            catch is KeychainAccess.ReadFailure { }
+        }
+        precondition(deniedReader.count == 1)
+        try await denied.authorizeKeychain()
+        _ = try await denied.loadCredentials()
+        precondition(deniedReader.count == 2)
     }
 
     private static func apiAccountCustomMappingAndIsolation() throws {
@@ -1361,6 +1464,23 @@ struct SelfTest {
         precondition(snapshot.metrics[2].usedPercent == 100 && snapshot.metrics[3].usedPercent == 0)
         precondition(snapshot.metrics[3].deadlineAt == nil, "A full quota without a reset must not invent one")
         precondition(snapshot.primaryMetric?.id == "gemini-5h" && snapshot.widgetPrimaryMetric?.id == "gemini-5h")
+        precondition(abs((snapshot.menuBarMetric?.remainingPercent ?? -1) - 95) < 0.000001)
+        let exhaustedData = Data(String(decoding: data, as: UTF8.self)
+            .replacingOccurrences(of: "\"remainingFraction\":0.98", with: "\"remainingFraction\":0")
+            .replacingOccurrences(of: "\"remainingFraction\":1", with: "\"remainingFraction\":0").utf8)
+        let exhausted = try AntigravityProvider.map(data: exhaustedData)
+        precondition(exhausted.menuBarMetric?.remainingPercent == 0,
+                     "Available short windows must not hide exhausted weekly quotas")
+        let recoveredData = Data(String(decoding: exhaustedData, as: UTF8.self)
+            .replacingOccurrences(of: "\"remainingFraction\":0,\"resetTime\":\"2030-01-08", with: "\"remainingFraction\":0.4,\"resetTime\":\"2030-01-08").utf8)
+        let recovered = try AntigravityProvider.map(data: recoveredData)
+        precondition(abs((recovered.menuBarMetric?.remainingPercent ?? -1) - 40) < 0.000001,
+                     "A usable model pool must remain available when another is exhausted")
+        let alternateData = Data(String(decoding: data, as: UTF8.self)
+            .replacingOccurrences(of: "\"remainingFraction\":0.98", with: "\"remainingFraction\":0")
+            .replacingOccurrences(of: "\"remainingFraction\":0}", with: "\"remainingFraction\":0.64}").utf8)
+        let alternate = try AntigravityProvider.map(data: alternateData)
+        precondition(abs((alternate.menuBarMetric?.remainingPercent ?? -1) - 64) < 0.000001)
         let cloud = String(decoding: try CloudUsageSnapshot(snapshot: snapshot).encoded(), as: UTF8.self)
         precondition(!cloud.contains("fixture@example.com") && !cloud.contains("csrf"))
         for fraction in ["null", "true", "-0.01", "1.01", "\"NaN\"", "\"0.5\""] {
@@ -1438,6 +1558,7 @@ struct SelfTest {
         precondition(abs((snapshot.primaryMetric?.usedPercent ?? -1) - 12.345) < 0.0001)
         precondition(snapshot.primaryMetric?.windowDuration == 31 * 24 * 60 * 60)
         precondition(snapshot.note?.contains("Bonus 剩余 40") == true)
+        precondition(abs((snapshot.menuBarMetric?.remainingAmount ?? -1) - 1011.55) < 0.000001)
         precondition(snapshot.metrics[1].group == .personalAddOn)
         guard case .quantity(let used, let limit, _, _) = snapshot.metrics[1].value else {
             preconditionFailure("Expected Kiro Add-on quantity")
@@ -1780,7 +1901,11 @@ struct SelfTest {
         let cases: [(TimeInterval, String)] = [
             (1, "1 分钟"), (60, "1 分钟"), (61, "2 分钟"),
             (2_520, "42 分钟"), (3_540, "59 分钟"),
-            (3_599, "60 分钟"), (3_600, "1 小时"), (7_200, "2 小时")
+            (3_599, "60 分钟"), (3_600, "1 小时"), (7_200, "2 小时"),
+            (86_399, "23 小时"), (86_400, "1 天"),
+            (90_000, "1 天 1 小时"),
+            (2 * 86_400 + 8 * 3_600 + 46 * 60, "2 天 8 小时"),
+            (3 * 86_400 - 1, "2 天 23 小时"), (3 * 86_400, "3 天")
         ]
         for kind in [UsageMetric.DeadlineKind.reset, .expiration] {
             let action = kind == .reset ? "重置" : "到期"
@@ -1813,6 +1938,131 @@ struct SelfTest {
             == "剩余 0 天 0 小时 1 分钟\n到期时间：2030-01-03 03:04")
         let unknown = UsageMetric(id: "unknown", title: "额度", usedPercent: 0, deadlineAt: nil)
         precondition(unknown.deadlineHelp(at: now) == nil)
+    }
+
+    private static func menuBarMapperFlagsAndBudgets() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let codex = try CodexProvider.map(["result": ["rateLimits": [
+            "primary": ["usedPercent": 1, "windowDurationMins": 300],
+            "spendControlReached": true
+        ]]])
+        precondition(codex.menuBarMetric?.menuBarRemainingText == "0%")
+        let sharedUnavailable = try QoderProvider.map(usageObject: [
+            "userQuota": ["used": 100, "total": 100],
+            "orgResourcePackage": ["used": 0, "cap": 200, "available": false]
+        ])
+        precondition(sharedUnavailable.menuBarMetric?.menuBarRemainingText == "0%")
+        let exceeded = try QoderProvider.map(usageObject: [
+            "userQuota": ["used": 0, "total": 100], "isQuotaExceeded": true
+        ])
+        precondition(exceeded.menuBarMetric?.menuBarRemainingText == "0%")
+        let disabledDeepSeek = try DeepSeekProvider.mapAPI(data: Data("""
+        {"is_available":false,"balance_infos":[{"currency":"CNY","total_balance":"8","granted_balance":"3","topped_up_balance":"5"}]}
+        """.utf8))
+        var deepseekAccount = APIAccount(preset: .deepseek)
+        deepseekAccount.monthlyBudget = 100
+        let disabledWallet = try APICycleAllowance.apply(to: disabledDeepSeek, account: deepseekAccount, now: now)
+        precondition(disabledWallet.menuBarMetric?.menuBarRemainingText == "0%")
+        precondition(disabledWallet.menuBarDisplayText == "0%", "A disabled API must not fall back to a positive budget")
+        var router = APIAccount(preset: .openrouter)
+        router.monthlyBudget = 1_000
+        let key = try APIAccountProvider.mapOpenRouter(data: Data("""
+        {"data":{"usage":99,"limit":100,"limit_remaining":1}}
+        """.utf8))
+        let budget = try APICycleAllowance.apply(to: key, account: router, now: now)
+        precondition(budget.menuBarDisplayText == "<1%",
+                     "Actual Key remaining is divided by the configured limit")
+        let zeroKey = try APIAccountProvider.mapOpenRouter(data: Data("""
+        {"data":{"usage":0,"limit":0,"limit_remaining":0}}
+        """.utf8))
+        precondition(zeroKey.menuBarMetric?.menuBarRemainingText == "0%")
+        var custom = APIAccount(preset: .custom)
+        custom.name = "Quota fixture"
+        custom.endpoint = "https://usage.example.com/report"
+        custom.usedPath = "used"
+        custom.remainingPath = "remaining"
+        custom.limitPath = "limit"
+        let exhausted = try APIAccountProvider.mapCustom(data: Data("""
+        {"used":5,"remaining":0,"limit":100}
+        """.utf8), account: custom)
+        precondition(exhausted.menuBarMetric?.menuBarRemainingText == "0%",
+                     "An explicit remaining balance takes precedence over usage estimates")
+        precondition(L10n.format("menu.provider_available_metric", "Codex", "周额度", "<1%")
+            == "Codex · 周额度剩余 <1%")
+    }
+
+    private static func menuBarQuotasRespectAllProviderConstraints() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        func quota(_ id: String, _ used: Double, value: UsageMetricValue? = nil,
+                   displayBudget: Bool = false, available: Bool = true) -> UsageMetric {
+            UsageMetric(id: id, title: id, usedPercent: used, deadlineAt: nil,
+                        value: value, allowsLimitEditing: displayBudget, isAvailable: available)
+        }
+        func balance(_ id: String, _ amount: Double, unit: String = "credits") -> UsageMetric {
+            UsageMetric(id: id, title: id, usedPercent: 0, deadlineAt: nil,
+                        value: .quantity(used: nil, limit: nil, remaining: amount, unit: unit), showsProgress: false)
+        }
+        func snapshot(_ provider: ProviderKind, _ metrics: [UsageMetric], blocked: Bool = false) -> ProviderSnapshot {
+            ProviderSnapshot(provider: provider, planName: nil, metrics: metrics, fetchedAt: now, note: nil,
+                             isUsageBlocked: blocked)
+        }
+        func check(_ provider: ProviderKind, _ metrics: [UsageMetric], _ expected: String?, blocked: Bool = false) {
+            let actual = snapshot(provider, metrics, blocked: blocked).menuBarMetric?.menuBarRemainingText
+            precondition(actual == expected, "\(provider): expected \(expected ?? "nil"), got \(actual ?? "nil")")
+        }
+        for provider in [ProviderKind.codex, .claude, .devin] {
+            let first = provider == .devin ? "daily" : "weekly"
+            let second = provider == .devin ? "weekly" : "session"
+            check(provider, [quota(first, 10), quota(second, 100)], "0%")
+            check(provider, [quota(first, 100), quota(second, 10)], "0%")
+            check(provider, [quota(first, 20), quota(second, 95)], "5%")
+            check(provider, [quota(first, 99.6)], "<1%")
+        }
+        check(.codex, [quota("weekly", 100), balance("workspace_credits", 12)], "12 credits")
+        check(.codex, [quota("weekly", 100), quota("individual_limit", 100), balance("workspace_credits", 12)], "0%")
+        check(.codex, [quota("weekly", 1), balance("workspace_credits", 12)], "0%", blocked: true)
+
+        let included = quota("total", 100, value: .usd(usedCents: 2_000, limitCents: 2_000))
+        let personal = quota("on_demand_personal", 10, value: .usd(usedCents: 1_000, limitCents: 10_000))
+        let team = quota("on_demand_team", 100, value: .usd(usedCents: 20_000, limitCents: 20_000))
+        check(.cursor, [included, personal, team], "0%")
+        check(.cursor, [included, personal], "90%")
+        check(.cursor, [quota("total", 20, value: .usd(usedCents: 400, limitCents: 2_000)), team], "80%")
+        check(.cursor, [quota("total", 20)], nil)
+        check(.cursor, [quota("on_demand_personal", 10, displayBudget: true)], nil)
+        check(.cursor, [quota("auto", 100), quota("api", 40)], "60%")
+
+        let exhaustedCredits = quota("credits", 100,
+            value: .quantity(used: 100, limit: 100, remaining: nil, unit: "credits"))
+        let exhaustedIncluded = quota("included", 100,
+            value: .quantity(used: 100, limit: 100, remaining: nil, unit: "credits"))
+        let addOn = quota("add_on", 20,
+            value: .quantity(used: 10, limit: 50, remaining: nil, unit: "credits"))
+        check(.kiro, [exhaustedCredits], "0%")
+        check(.kiro, [exhaustedCredits, addOn], "40 credits")
+        check(.kiro, [exhaustedCredits, balance("bonus", 25)], "25 credits")
+        check(.qoder, [exhaustedIncluded, addOn], "40 credits")
+        check(.qoder, [exhaustedIncluded, quota("shared", 0, available: false)], "0%")
+        check(.qoder, [addOn], "0%", blocked: true)
+        check(.devin, [quota("daily", 100), quota("weekly", 10), balance("overage_balance", 12, unit: "USD")], "$12")
+        check(.devin, [quota("daily", 100), quota("weekly", 10), balance("overage_balance", 0, unit: "USD")], "0%")
+
+        check(.deepseek, [balance("topped_up_CNY", 5, unit: "CNY"), balance("granted_CNY", 3, unit: "CNY")], "¥8")
+        check(.deepseek, [balance("balance_CNY", 8, unit: "CNY"), balance("topped_up_CNY", 5, unit: "CNY"), balance("granted_CNY", 3, unit: "CNY")], "¥8")
+        check(.deepseek, [balance("topped_up_CNY", -2, unit: "CNY"), balance("granted_CNY", 5, unit: "CNY")], "¥3")
+        check(.deepseek, [balance("balance_CNY", 8, unit: "CNY")], "0%", blocked: true)
+        check(.openai, [quota("monthly_cost", 20, value: .quantity(used: 20, limit: 100, remaining: nil, unit: "USD"))], nil)
+        check(.openai, [quota("key_limit", 100)], "0%")
+        check(.openai, [balance("usage", 12, unit: "USD")], "$12")
+        let costsOnly = UsageMetric(id: "usage", title: "用量", usedPercent: 0, deadlineAt: nil,
+                                   value: .quantity(used: 12, limit: nil, remaining: nil, unit: "USD"), showsProgress: false)
+        check(.openai, [costsOnly], nil)
+
+        let ready = snapshot(.codex, [quota("weekly", 20)])
+        precondition(ProviderDisplayState(snapshot: ready).menuBarSnapshot != nil)
+        precondition(ProviderDisplayState(snapshot: ready, isStale: true).menuBarSnapshot == nil)
+        precondition(ProviderDisplayState(snapshot: ready, requiresSignIn: true).menuBarSnapshot == nil)
+        precondition(ProviderDisplayState(snapshot: ready, errorMessage: "失败").menuBarSnapshot == nil)
     }
 
     private static func suggestedUsageTracksElapsedWindow() {

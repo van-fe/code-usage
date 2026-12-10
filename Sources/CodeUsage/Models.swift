@@ -483,6 +483,8 @@ struct UsageMetric: Identifiable, Equatable, Sendable {
     let value: UsageMetricValue?
     let showsProgress: Bool
     let allowsLimitEditing: Bool
+    let quotaPoolID: String?
+    let isAvailable: Bool
 
     init(
         id: String,
@@ -494,7 +496,9 @@ struct UsageMetric: Identifiable, Equatable, Sendable {
         group: Group? = nil,
         value: UsageMetricValue? = nil,
         showsProgress: Bool = true,
-        allowsLimitEditing: Bool = false
+        allowsLimitEditing: Bool = false,
+        quotaPoolID: String? = nil,
+        isAvailable: Bool = true
     ) {
         self.id = id
         self.title = title
@@ -506,10 +510,31 @@ struct UsageMetric: Identifiable, Equatable, Sendable {
         self.value = value
         self.showsProgress = showsProgress
         self.allowsLimitEditing = allowsLimitEditing
+        self.quotaPoolID = quotaPoolID
+        self.isAvailable = isAvailable
     }
 
     var clampedPercent: Double { min(max(usedPercent, 0), 100) }
     var remainingPercent: Double { min(max(100 - usedPercent, 0), 100) }
+
+    var remainingAmount: Double? {
+        switch value {
+        case .quantity(let used, let limit, let remaining, _):
+            return remaining ?? limit.flatMap { cap in used.map { max(0, cap - $0) } }
+        case .usd(let used, let limit):
+            return limit.map { max(0, Double($0) - Double(used)) / 100 }
+        case nil: return nil
+        }
+    }
+
+    var menuBarRemainingText: String {
+        if showsProgress {
+            if remainingPercent > 0 && remainingPercent < 1 { return "<1%" }
+            return "\(Int(remainingPercent.rounded()))%"
+        }
+        guard case .quantity(_, _, _?, _) = value else { return "–" }
+        return UsageMetricDisplayFormatter.compactValueText(self) ?? "–"
+    }
 
     func deadlineDescription(at date: Date = Date()) -> String? {
         guard let deadlineAt else { return nil }
@@ -525,7 +550,11 @@ struct UsageMetric: Identifiable, Equatable, Sendable {
         if hours < 24 {
             return L10n.format("\(prefix).hours", max(hours, 1))
         }
-        let days = Int(ceil(interval / 86_400))
+        let days = hours / 24
+        let remainingHours = hours % 24
+        if remainingHours > 0 {
+            return L10n.format("\(prefix).days_hours", days, remainingHours)
+        }
         return L10n.format("\(prefix).days", days)
     }
 
@@ -572,6 +601,8 @@ struct ProviderSnapshot: Equatable, Sendable {
     let fetchedAt: Date
     let note: String?
     let subscriptionCategory: SubscriptionCategory
+    let isUsageBlocked: Bool
+    let menuBarMetrics: [UsageMetric]?
 
     init(
         provider: ProviderKind,
@@ -579,7 +610,9 @@ struct ProviderSnapshot: Equatable, Sendable {
         metrics: [UsageMetric],
         fetchedAt: Date,
         note: String?,
-        subscriptionCategory: SubscriptionCategory = .unknown
+        subscriptionCategory: SubscriptionCategory = .unknown,
+        isUsageBlocked: Bool = false,
+        menuBarMetrics: [UsageMetric]? = nil
     ) {
         self.provider = provider
         self.planName = planName
@@ -587,6 +620,8 @@ struct ProviderSnapshot: Equatable, Sendable {
         self.fetchedAt = fetchedAt
         self.note = note
         self.subscriptionCategory = subscriptionCategory
+        self.isUsageBlocked = isUsageBlocked
+        self.menuBarMetrics = menuBarMetrics
     }
 
     var primaryMetric: UsageMetric? {
@@ -597,6 +632,119 @@ struct ProviderSnapshot: Equatable, Sendable {
             return personalOnDemand
         }
         return metrics.first(where: \.showsProgress) ?? (provider.supportsValueOnlyMetrics ? metrics.first : nil)
+    }
+
+    var menuBarMetric: UsageMetric? {
+        if isUsageBlocked {
+            return UsageMetric(id: "unavailable", title: "可用余额", usedPercent: 100, deadlineAt: nil)
+        }
+        let reported = reportedMenuBarMetric
+        if let allowance = metrics.first(where: { $0.id == "cycle_allowance" && $0.showsProgress }),
+           case .quantity(let used, let limit?, let remaining?, let unit) = allowance.value, limit > 0 {
+            var available = max(0, remaining)
+            if let reported, let amount = reported.remainingAmount {
+                switch reported.value {
+                case .quantity(_, _, _, let reportedUnit) where reportedUnit.lowercased() == unit.lowercased():
+                    available = min(available, max(0, amount))
+                case .usd where unit == "USD": available = min(available, max(0, amount))
+                default: break
+                }
+            }
+            return UsageMetric(id: allowance.id, title: allowance.title,
+                usedPercent: 100 - min(available / limit * 100, 100), deadlineAt: allowance.deadlineAt,
+                windowDuration: allowance.windowDuration,
+                value: .quantity(used: used, limit: limit, remaining: available, unit: unit))
+        }
+        return reported
+    }
+
+    private var reportedMenuBarMetric: UsageMetric? {
+        let available = (menuBarMetrics ?? metrics).filter(\.isAvailable)
+        let quotas = available.filter(\.showsProgress)
+        switch provider {
+        case .codex:
+            let limiting = quotas.min { $0.remainingPercent < $1.remainingPercent }
+            if let personal = quotas.first(where: { $0.id == "individual_limit" && $0.remainingPercent == 0 }) {
+                return personal
+            }
+            if limiting?.remainingPercent == 0, limiting?.id != "individual_limit",
+               let credits = available.first(where: { $0.id == "workspace_credits" && ($0.remainingAmount ?? 0) > 0 }) {
+                return credits
+            }
+            return limiting
+        case .claude:
+            return quotas.min { $0.remainingPercent < $1.remainingPercent }
+        case .antigravity:
+            let pools = Dictionary(grouping: quotas) { $0.quotaPoolID ?? $0.id }
+            // Windows in one model pool all apply; separate model pools are alternatives.
+            let limiting = pools.values.compactMap { pool in
+                pool.min { $0.remainingPercent < $1.remainingPercent }
+            }
+            return quotas.first { metric in
+                limiting.contains(where: { $0.id == metric.id }) &&
+                    metric.remainingPercent == limiting.map(\.remainingPercent).max()
+            }
+        case .cursor:
+            // A local display budget is not a provider-enforced allowance.
+            let caps = quotas.filter {
+                $0.id == "on_demand_team" || ($0.id == "on_demand_personal" && !$0.allowsLimitEditing)
+            }
+            let included = quotas.first(where: { $0.id == "total" && $0.value != nil })
+                ?? quotas.filter { $0.id == "auto" || $0.id == "api" }
+                .max { $0.remainingPercent < $1.remainingPercent }
+            if let included, included.remainingPercent > 0 { return included }
+            let cap = caps.min {
+                ($0.remainingAmount ?? $0.remainingPercent) < ($1.remainingAmount ?? $1.remainingPercent)
+            }
+            return cap ?? included
+        case .kiro, .qoder:
+            return creditPoolMetric(available)
+        case .devin:
+            let included = quotas.filter { $0.id != "add_on_credits" }
+                .min { $0.remainingPercent < $1.remainingPercent }
+            if included == nil || included?.remainingPercent == 0,
+               let addOn = available.first(where: { ["add_on_credits", "overage_balance"].contains($0.id) && ($0.remainingAmount ?? 0) > 0 }) {
+                return addOn
+            }
+            return included ?? available.first(where: { $0.remainingAmount != nil })
+        case .deepseek:
+            if let total = available.first(where: { $0.id.hasPrefix("balance_") }) { return total }
+            guard let first = available.first, case .quantity(_, _, _, let currency) = first.value else { return nil }
+            let wallets = available.filter {
+                guard case .quantity(_, _, _, let unit) = $0.value else { return false }
+                return unit == currency
+            }
+            return balanceMetric(wallets, clampPools: false)
+        case .openai:
+            // Cost and token reports do not expose spendable account balance.
+            return available.first(where: { $0.id == "key_limit" || $0.id == "usage" })
+                .flatMap { $0.showsProgress || $0.remainingAmount != nil ? $0 : nil }
+        }
+    }
+
+    var menuBarDisplayText: String? {
+        menuBarMetric?.menuBarRemainingText
+    }
+
+    private func creditPoolMetric(_ available: [UsageMetric]) -> UsageMetric? {
+        let pools = available.filter { ["credits", "included", "add_on", "shared", "bonus"].contains($0.id) }
+        if pools.count == 1 { return pools.first }
+        return balanceMetric(pools) ?? pools.filter { $0.showsProgress }
+            .max { $0.remainingPercent < $1.remainingPercent }
+            ?? available.first(where: { $0.showsProgress })
+    }
+
+    private func balanceMetric(_ pools: [UsageMetric], clampPools: Bool = true) -> UsageMetric? {
+        guard let first = pools.first, case .quantity(_, _, _, let unit) = first.value else { return nil }
+        var remaining = 0.0
+        for pool in pools {
+            guard case .quantity(_, _, _, let poolUnit) = pool.value,
+                  poolUnit.lowercased() == unit.lowercased(), let amount = pool.remainingAmount else { return nil }
+            remaining += clampPools ? max(0, amount) : amount
+        }
+        guard remaining.isFinite else { return nil }
+        return UsageMetric(id: "available_balance", title: "可用余额", usedPercent: 0, deadlineAt: nil,
+                           value: .quantity(used: nil, limit: nil, remaining: max(0, remaining), unit: unit), showsProgress: false)
     }
 
     var widgetPrimaryMetric: UsageMetric? {
@@ -615,6 +763,11 @@ struct ProviderDisplayState: Equatable, Sendable {
     var errorMessage: String?
     var isStale = false
     var requiresSignIn = false
+
+    var menuBarSnapshot: ProviderSnapshot? {
+        guard !isStale, !requiresSignIn, errorMessage == nil else { return nil }
+        return snapshot
+    }
 }
 
 enum UsageError: LocalizedError, Sendable {

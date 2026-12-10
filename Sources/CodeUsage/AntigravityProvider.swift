@@ -124,7 +124,8 @@ actor AntigravityProvider {
                 metrics.append(UsageMetric(id: id, title: "\(groupTitle) · \(title)",
                                            usedPercent: (1 - remaining.doubleValue) * 100,
                                            deadlineAt: DateParsing.date(from: bucket["resetTime"]),
-                                           windowDuration: duration, group: .included))
+                                           windowDuration: duration, group: .included,
+                                           quotaPoolID: name))
             }
         }
         guard !metrics.isEmpty else { throw UsageError.requestFailed("agy 未返回可用额度，请运行 agy 并检查 /usage") }

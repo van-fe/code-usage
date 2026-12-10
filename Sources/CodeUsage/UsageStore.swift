@@ -104,9 +104,16 @@ final class UsageStore: ObservableObject {
     func start() {
         guard simulationCategory == nil else { return }
         guard refreshLoop == nil else { return }
+        isRefreshing = true
         refreshLoop = Task { [weak self] in
             guard let self else { return }
-            self.apiKeys.loadAtStartup(self.apiAccounts.map(\.id))
+            let ids = self.apiAccounts.map(\.id)
+            let keys = await Task.detached(priority: .userInitiated) {
+                APIAccountKeychain.readAtStartup(ids)
+            }.value
+            if Task.isCancelled { self.isRefreshing = false; return }
+            self.apiKeys.loadAtStartup(ids) { _ in keys }
+            self.isRefreshing = false
             await self.refresh()
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 5 * 60 * 1_000_000_000)
@@ -417,8 +424,7 @@ final class UsageStore: ObservableObject {
     }
 
     func apiRemainingText(for account: APIAccount) -> String {
-        guard let metric = apiState(for: account).snapshot?.primaryMetric else { return isRefreshing ? "…" : "–" }
-        return metric.showsProgress ? "\(Int(metric.remainingPercent.rounded()))%" : (UsageMetricDisplayFormatter.compactValueText(metric) ?? "–")
+        apiState(for: account).menuBarSnapshot?.menuBarDisplayText ?? (isRefreshing ? "…" : "–")
     }
 
     func setCloudSyncEnabled(_ enabled: Bool) {
@@ -478,62 +484,40 @@ final class UsageStore: ObservableObject {
 
     func menuBarText(for providers: [ProviderKind]) -> String {
         providers.map { provider in
-            let snapshot = state(for: provider).snapshot
-            guard let metric = snapshot?.primaryMetric else {
+            let snapshot = state(for: provider).menuBarSnapshot
+            guard let metric = snapshot?.menuBarMetric else {
                 return isRefreshing
                     ? L10n.format("menu.updating", provider.title)
                     : L10n.format("menu.no_data", provider.title)
             }
-            if !metric.showsProgress, let snapshot {
-                let value = UsageMetricDisplayFormatter.valueText(metric, provider: provider, snapshot: snapshot) ?? "–"
-                return "\(provider.title) \(L10n.userFacing(metric.title)) \(value)"
-            }
-            if provider == .cursor, metric.id == "on_demand_personal" {
-                return L10n.format(
-                    metric.allowsLimitEditing
-                        ? "menu.cursor.personal_budget_remaining"
-                        : (snapshot?.subscriptionCategory == .enterprise
-                            ? "menu.cursor.personal_spend_limit_remaining"
-                            : "menu.cursor.personal_limit_remaining"),
-                    Int(metric.remainingPercent.rounded())
-                )
-            }
-            if provider == .cursor, metric.id == "total", metric.value == nil {
-                return L10n.format(
-                    "menu.cursor.reported_progress",
-                    Int(metric.clampedPercent.rounded())
-                )
-            }
             return L10n.format(
-                "menu.provider_remaining_metric",
+                "menu.provider_available_metric",
                 provider.title,
                 L10n.userFacing(metric.title),
-                Int(metric.remainingPercent.rounded())
+                metric.menuBarRemainingText
             )
         }.joined(separator: " · ")
     }
 
     func remainingText(for provider: ProviderKind) -> String {
         let state = state(for: provider)
-        if let metric = state.snapshot?.primaryMetric {
-            if !metric.showsProgress {
-                return UsageMetricDisplayFormatter.compactValueText(metric) ?? "–"
-            }
-            return "\(Int(metric.remainingPercent.rounded()))%"
+        if let metric = state.menuBarSnapshot?.menuBarMetric {
+            return metric.menuBarRemainingText
         }
         return isRefreshing ? "…" : "–"
     }
 
     var lowestRemainingText: String {
         let percentages: [Double] = visibleMenuBarProviders.compactMap {
-            guard let metric = state(for: $0).snapshot?.primaryMetric, metric.showsProgress else { return nil }
+            guard let metric = state(for: $0).menuBarSnapshot?.menuBarMetric, metric.showsProgress else { return nil }
             return metric.remainingPercent
         }
         let accountPercentages = visibleAPIAccounts.compactMap { account -> Double? in
-            guard let metric = apiState(for: account).snapshot?.primaryMetric, metric.showsProgress else { return nil }
+            guard let metric = apiState(for: account).menuBarSnapshot?.menuBarMetric, metric.showsProgress else { return nil }
             return metric.remainingPercent
         }
         if let minimum = (percentages + accountPercentages).min() {
+            if minimum > 0 && minimum < 1 { return "<1%" }
             return "\(Int(minimum.rounded()))%"
         }
         return isRefreshing ? "…" : "–"

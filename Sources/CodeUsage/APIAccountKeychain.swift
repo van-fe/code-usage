@@ -13,6 +13,7 @@ struct APIAccountCredentialCache {
         guard !didRequestStartupAccess else { return }
         didRequestStartupAccess = true
         for (id, result) in load(ids) {
+            guard values[id] == nil else { continue }
             switch result {
             case .success(let key): remember(key, for: id)
             case .failure(let error):
@@ -90,7 +91,7 @@ final class APIKeyVault {
     func readAtStartup(_ ids: [UUID]) -> [UUID: Result<String, Error>] {
         lock.lock(); defer { lock.unlock() }
         guard !ids.isEmpty else { return [:] }
-        do { _ = try contents(allowInteraction: true) }
+        do { try migrateMissingKeys(ids, allowInteraction: true) }
         catch { return Dictionary(uniqueKeysWithValues: Set(ids).map { ($0, .failure(error)) }) }
         return Dictionary(uniqueKeysWithValues: Set(ids).map { id in
             (id, Result { try read(for: id, allowInteraction: true) })
@@ -99,33 +100,52 @@ final class APIKeyVault {
 
     func read(for id: UUID, allowInteraction: Bool = false) throws -> String {
         lock.lock(); defer { lock.unlock() }
-        var contents = try contents(allowInteraction: allowInteraction)
+        let contents = try contents(allowInteraction: allowInteraction)
         if let key = contents.keys[id.uuidString] { return key }
         guard contents.retired?.contains(id.uuidString) != true else {
             throw UsageError.notSignedIn("未找到 API Key，请编辑账户并重新保存密钥")
         }
         if let key = legacyValues[id] { return key }
         if let failure = legacyFailures[id] { throw failure }
-        let key: String
-        do {
-            key = try APIAccountKeychain.validated(legacyRead(id, allowInteraction))
-            legacyValues[id] = key
-        } catch {
-            legacyFailures[id] = error
-            throw error
+        try migrateMissingKeys([id], allowInteraction: allowInteraction)
+        if let key = legacyValues[id] { return key }
+        throw legacyFailures[id] ?? UsageError.notSignedIn("未找到 API Key，请编辑账户并重新保存密钥")
+    }
+
+    private func migrateMissingKeys(_ ids: [UUID], allowInteraction: Bool) throws {
+        var contents = try contents(allowInteraction: allowInteraction)
+        var migrated: [UUID] = []
+        var seen = Set<UUID>()
+        var accessFailure: Error?
+        for id in ids where seen.insert(id).inserted {
+            guard contents.keys[id.uuidString] == nil,
+                  contents.retired?.contains(id.uuidString) != true,
+                  legacyValues[id] == nil, legacyFailures[id] == nil else { continue }
+            if let accessFailure {
+                legacyFailures[id] = accessFailure
+                continue
+            }
+            do {
+                let key = try APIAccountKeychain.validated(legacyRead(id, allowInteraction))
+                legacyValues[id] = key
+                contents.keys[id.uuidString] = key
+                contents.retired = (contents.retired ?? []).union([id.uuidString])
+                migrated.append(id)
+            } catch {
+                legacyFailures[id] = error
+                if (error as? KeychainAccess.ReadFailure)?.stopsBatch == true { accessFailure = error }
+            }
         }
-        contents.keys[id.uuidString] = key
-        contents.retired = (contents.retired ?? []).union([id.uuidString])
+        guard !migrated.isEmpty else { return }
         do {
-            try write(JSONEncoder().encode(contents), allowInteraction)
+            try write(JSONEncoder().encode(contents), allowInteraction && accessFailure == nil)
             payload = contents
-            legacyDelete(id)
+            for id in migrated { legacyDelete(id) }
         } catch {
             // A denied migration must leave the original item intact. Return
             // an already readable key, but do not pretend it was migrated.
             // The loaded key stays in memory even when migration cannot save.
         }
-        return key
     }
 
     func save(_ raw: String, for id: UUID) throws {
@@ -191,7 +211,9 @@ enum APIAccountKeychain {
             var result: CFTypeRef?
             let status = SecItemCopyMatching(request as CFDictionary, &result)
             if status == errSecItemNotFound { return nil }
-            guard status == errSecSuccess, let data = result as? Data else { throw failure }
+            guard status == errSecSuccess, let data = result as? Data else {
+                throw KeychainAccess.ReadFailure(status: status)
+            }
             return data
         }
     }

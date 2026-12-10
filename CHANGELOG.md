@@ -16,6 +16,13 @@
 
 ### Bug Fixes
 
+* Share card header buttons and menus across tools and API accounts, with square icon buttons and a compact visibility toggle.
+* Show days and hours instead of rounding partial days up in reset and expiration countdowns.
+* Account for concurrent quota windows, enforced limits, available credit pools, and reported availability in menu bar values.
+* Calculate API account percentages from remaining amounts and configured limits without a budget prefix.
+* Batch legacy API key migration into one vault write, stop after authorization cancellation, and cache Claude credentials across refreshes.
+* Preserve the designed DMG background and icon layout during background packaging and verify the final image contents.
+
 * Display reset and expiration countdowns in minutes when less than one hour remains.
 * Move precise remaining time and deadline details into the tooltip on a trailing exclamation icon.
 

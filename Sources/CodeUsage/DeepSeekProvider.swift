@@ -114,7 +114,8 @@ actor DeepSeekProvider {
                     }
                 }
                 return ProviderSnapshot(provider: .deepseek, planName: "API", metrics: metrics, fetchedAt: now,
-                                        note: response.is_available ? nil : "DeepSeek 当前余额不足以调用 API")
+                                        note: response.is_available ? nil : "DeepSeek 当前余额不足以调用 API",
+                                        isUsageBlocked: !response.is_available)
         } catch let error as UsageError { throw error }
         catch { throw invalidBalance }
     }

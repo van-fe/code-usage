@@ -74,19 +74,22 @@ actor APIAccountProvider {
         let limit = try amount(account.limitPath)
         let derivedUsed = used ?? (remaining.flatMap { r in limit.map { max(0, $0 - r) } })
         let progress = derivedUsed != nil && (limit ?? 0) > 0
-        let percent = progress ? derivedUsed! / limit! * 100 : 0
+        let effectiveUsed = remaining.flatMap { r in limit.map { max(0, $0 - r) } } ?? derivedUsed
+        let percent = progress ? effectiveUsed! / limit! * 100 : 0
         guard percent.isFinite else { throw invalidResponse }
         let metric = UsageMetric(id: "usage", title: progress ? "用量" : (remaining != nil ? "可用余额" : "用量"),
                                  usedPercent: percent, deadlineAt: nil,
                                  value: .quantity(used: derivedUsed, limit: limit, remaining: remaining, unit: account.unit), showsProgress: progress)
-        return ProviderSnapshot(provider: .openai, planName: "API", metrics: [metric], fetchedAt: Date(), note: nil)
+        return ProviderSnapshot(provider: .openai, planName: "API", metrics: [metric], fetchedAt: Date(), note: nil,
+                                isUsageBlocked: limit == 0)
     }
 
     static func mapOpenRouter(data: Data) throws -> ProviderSnapshot {
         let root = try object(data)
         guard let usage = value(at: "data.usage", in: root).flatMap(number), usage >= 0 else { throw invalidResponse }
         var metrics: [UsageMetric] = []
-        if let limit = value(at: "data.limit", in: root).flatMap(number), limit > 0,
+        let limit = value(at: "data.limit", in: root).flatMap(number)
+        if let limit, limit > 0,
            let remaining = value(at: "data.limit_remaining", in: root).flatMap(number) {
             let used = max(0, limit - remaining)
             guard (used / limit * 100).isFinite else { throw invalidResponse }
@@ -99,7 +102,8 @@ actor APIAccountProvider {
             metrics.append(UsageMetric(id: "key_monthly", title: "Key 本月消费", usedPercent: 0, deadlineAt: nil,
                                        value: .quantity(used: monthly, limit: nil, remaining: nil, unit: "USD"), showsProgress: false))
         }
-        return ProviderSnapshot(provider: .openai, planName: "API", metrics: metrics, fetchedAt: Date(), note: nil)
+        return ProviderSnapshot(provider: .openai, planName: "API", metrics: metrics, fetchedAt: Date(), note: nil,
+                                isUsageBlocked: limit == 0)
     }
 
     static func value(at path: String, in root: Any) -> Any? {

@@ -642,6 +642,77 @@ struct PlanBadge: View {
     }
 }
 
+struct MenuBarVisibilityButton: View {
+    let isShownInMenuBar: Bool
+    let toggle: () -> Void
+
+    var body: some View {
+        Button(action: toggle) {
+            Image(systemName: isShownInMenuBar ? "eye" : "eye.slash")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 11, height: 11)
+                .frame(width: 12, height: 12)
+                .foregroundStyle(.secondary)
+        }
+        .buttonStyle(CompactIconButtonStyle())
+        .help(L10n.text(isShownInMenuBar ? "从状态栏隐藏" : "在状态栏显示"))
+        .accessibilityLabel(L10n.text(isShownInMenuBar ? "从状态栏隐藏" : "在状态栏显示"))
+    }
+}
+
+struct CardMoreActionsMenu<Content: View>: View {
+    private let content: Content
+
+    init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    var body: some View {
+        Menu {
+            content
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 8, weight: .semibold))
+                .frame(width: 12, height: 12)
+                .foregroundStyle(.secondary)
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .modifier(CompactMenuHoverStyle())
+        .help("更多操作")
+    }
+}
+
+struct CardHeaderActions<Content: View>: View {
+    let isShownInMenuBar: Bool
+    let toggleMenuBarVisibility: () -> Void
+    let accessibilityLabel: String
+    private let content: Content
+
+    init(
+        isShownInMenuBar: Bool,
+        toggleMenuBarVisibility: @escaping () -> Void,
+        accessibilityLabel: String,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.isShownInMenuBar = isShownInMenuBar
+        self.toggleMenuBarVisibility = toggleMenuBarVisibility
+        self.accessibilityLabel = accessibilityLabel
+        self.content = content()
+    }
+
+    var body: some View {
+        HStack(spacing: 4) {
+            MenuBarVisibilityButton(isShownInMenuBar: isShownInMenuBar, toggle: toggleMenuBarVisibility)
+            CardMoreActionsMenu { content }
+                .accessibilityLabel(accessibilityLabel)
+        }
+        .fixedSize()
+    }
+}
+
 private struct ProviderCard: View {
     let provider: ProviderKind
     let state: ProviderDisplayState
@@ -667,7 +738,11 @@ private struct ProviderCard: View {
                     PlanBadge(text: plan)
                 }
                 Spacer()
-                Menu {
+                CardHeaderActions(
+                    isShownInMenuBar: isShownInMenuBar,
+                    toggleMenuBarVisibility: toggleMenuBarVisibility,
+                    accessibilityLabel: L10n.format("provider.more_actions", provider.title)
+                ) {
                     if !showsSubscriptionGroups && (provider == .cursor || provider == .claude) {
                         Button(action: authorizeKeychain) {
                             Label("授权钥匙串读取", systemImage: "key")
@@ -679,40 +754,22 @@ private struct ProviderCard: View {
                             Button {
                                 ProviderAppLauncher.openApplication(provider)
                             } label: {
-                            Label(L10n.userFacing(applicationTitle), systemImage: applicationIcon)
+                                Label(L10n.userFacing(applicationTitle), systemImage: applicationIcon)
                             }
                         }
                         if ProviderInstallation.cliExecutable(for: provider) != nil {
                             Button {
                                 ProviderAppLauncher.openCLI(provider)
                             } label: {
-                            Label(cliActionTitle, systemImage: "terminal")
+                                Label(cliActionTitle, systemImage: "terminal")
                             }
                         }
                         Divider()
                     }
-                    Button(action: toggleMenuBarVisibility) {
-                        Label(
-                            L10n.text(isShownInMenuBar ? "从状态栏隐藏" : "在状态栏显示"),
-                            systemImage: isShownInMenuBar ? "eye.slash" : "eye"
-                        )
-                    }
-                    Divider()
                     Button(action: archiveProvider) {
                         Label("归档", systemImage: "archivebox")
                     }
-                } label: {
-                    Image(systemName: "ellipsis")
-                        .font(.system(size: 8, weight: .semibold))
-                        .frame(width: 12, height: 12)
-                        .foregroundStyle(.secondary)
                 }
-                .menuStyle(.borderlessButton)
-                .menuIndicator(.hidden)
-                .fixedSize()
-                .modifier(CompactMenuHoverStyle())
-                .help("更多操作")
-                .accessibilityLabel(L10n.format("provider.more_actions", provider.title))
                 if state.isStale {
                     Text("旧数据")
                         .font(.caption2)
@@ -1282,7 +1339,7 @@ private struct CompactMenuHoverStyle: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .padding(4)
+            .frame(width: 22, height: 22)
             .contentShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
             .background(
                 RoundedRectangle(cornerRadius: 5, style: .continuous)
@@ -1306,7 +1363,7 @@ private struct CompactIconButtonBody: View {
 
     var body: some View {
         configuration.label
-            .padding(4)
+            .frame(width: 22, height: 22)
             .contentShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
             .background(
                 RoundedRectangle(cornerRadius: 5, style: .continuous)

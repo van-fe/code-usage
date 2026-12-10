@@ -846,7 +846,13 @@ actor KiroProvider {
             metrics: metrics,
             fetchedAt: now,
             note: bonusDescription,
-            subscriptionCategory: .inferred(from: planName)
+            subscriptionCategory: .inferred(from: planName),
+            menuBarMetrics: metrics + (selectedBreakdown.map { breakdown in
+                let remaining = bonusRemaining(from: breakdown, now: now)
+                return remaining > 0 ? [UsageMetric(id: "bonus", title: "可用余额", usedPercent: 0,
+                    deadlineAt: nil, value: .quantity(used: nil, limit: nil, remaining: remaining, unit: "credits"),
+                    showsProgress: false)] : []
+            } ?? [])
         )
     }
 
@@ -895,6 +901,11 @@ actor KiroProvider {
     }
 
     private static func bonusNote(from breakdown: [String: Any], now: Date) -> String? {
+        let remaining = bonusRemaining(from: breakdown, now: now)
+        return remaining > 0 ? "Bonus 剩余 \(formatCredits(remaining)) credits" : nil
+    }
+
+    private static func bonusRemaining(from breakdown: [String: Any], now: Date) -> Double {
         var bonusRemaining = 0.0
         if let freeTrial = breakdown.dictionary("freeTrialInfo"),
            freeTrial["freeTrialStatus"] as? String == "ACTIVE",
@@ -910,10 +921,7 @@ actor KiroProvider {
             }
         }
 
-        if bonusRemaining > 0 {
-            return "Bonus 剩余 \(formatCredits(bonusRemaining)) credits"
-        }
-        return nil
+        return bonusRemaining
     }
 
     private static func purchasedAddOnMetric(

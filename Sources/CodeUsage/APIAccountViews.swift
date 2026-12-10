@@ -276,18 +276,23 @@ struct APIAccountCard: View {
                 if let provider = account.preset.iconProvider { ProviderAppIcon(provider: provider, size: 20) }
                 else { Image(systemName: "key.horizontal").frame(width: 20) }
                 Text(account.name).font(.headline).lineLimit(1)
-                PlanBadge(text: account.preset == .custom ? "API" : account.preset.title + " API")
+                PlanBadge(text: "API")
                 Spacer(minLength: 0)
-                Menu {
-                    Button("编辑账户…", action: edit)
-                    Button(L10n.text(account.showsInMenuBar ? "从菜单栏隐藏" : "在菜单栏显示"), action: toggleMenuBar)
-                    Divider()
-                    Button("删除账户", role: .destructive) {
-                        do { try delete() } catch { self.error = error.localizedDescription }
+                CardHeaderActions(
+                    isShownInMenuBar: account.showsInMenuBar,
+                    toggleMenuBarVisibility: toggleMenuBar,
+                    accessibilityLabel: L10n.text("API 账户操作") + " " + account.name
+                ) {
+                    Button(action: edit) {
+                        Label("编辑账户…", systemImage: "pencil")
                     }
-                } label: { Image(systemName: "ellipsis") }
-                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-                .accessibilityLabel(L10n.text("API 账户操作") + " " + account.name)
+                    Divider()
+                    Button(role: .destructive) {
+                        do { try delete() } catch { self.error = error.localizedDescription }
+                    } label: {
+                        Label("删除账户", systemImage: "trash")
+                    }
+                }
             }
             if let snapshot = state.snapshot {
                 ForEach(snapshot.metrics) { metric in
@@ -315,7 +320,11 @@ struct APIAccountCard: View {
             }
             if let message = error ?? state.errorMessage {
                 Text(L10n.userFacing(message)).font(.caption).foregroundStyle(.orange)
-                Button("编辑账户…", action: edit).font(.caption).buttonStyle(.plain).foregroundStyle(Color.accentColor)
+                Button(action: edit) {
+                    Label("编辑账户…", systemImage: "pencil")
+                }
+                .font(.caption2)
+                .buttonStyle(CompactActionButtonStyle())
             }
         }
         .padding(12)

@@ -16,7 +16,8 @@ enum APICycleAllowance {
         }
         guard let limit = account.monthlyBudget else {
             return ProviderSnapshot(provider: snapshot.provider, planName: snapshot.planName, metrics: normalized,
-                                    fetchedAt: snapshot.fetchedAt, note: snapshot.note, subscriptionCategory: snapshot.subscriptionCategory)
+                                    fetchedAt: snapshot.fetchedAt, note: snapshot.note, subscriptionCategory: snapshot.subscriptionCategory,
+                                    isUsageBlocked: snapshot.isUsageBlocked, menuBarMetrics: snapshot.menuBarMetrics)
         }
         let interval = account.cycleInterval(at: now)
         let unit = account.preset == .openai || account.preset == .openrouter ? "USD" : account.unit
@@ -52,6 +53,7 @@ enum APICycleAllowance {
                                  showsProgress: used != nil)
         let details = normalized.filter { $0.id != source?.id }
         return ProviderSnapshot(provider: snapshot.provider, planName: snapshot.planName, metrics: [metric] + details,
-                                fetchedAt: snapshot.fetchedAt, note: snapshot.note, subscriptionCategory: snapshot.subscriptionCategory)
+                                fetchedAt: snapshot.fetchedAt, note: snapshot.note, subscriptionCategory: snapshot.subscriptionCategory,
+                                isUsageBlocked: snapshot.isUsageBlocked, menuBarMetrics: snapshot.menuBarMetrics ?? snapshot.metrics)
     }
 }

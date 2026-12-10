@@ -11,9 +11,11 @@
 "menu.cursor.reported_progress" = "Cursor · 전체 사용률 %d%%";
 "menu.cursor.personal_spend_limit_remaining" = "Cursor · 개인 지출 한도 %d%% 남음";
 "deadline.expiration.days" = "%d일 후 만료";
+"deadline.expiration.days_hours" = "%d일 %d시간 후 만료";
 "deadline.expiration.hours" = "%d시간 후 만료";
 "deadline.expiration.imminent" = "곧 만료";
 "deadline.reset.days" = "%d일 후 초기화";
+"deadline.reset.days_hours" = "%d일 %d시간 후 초기화";
 "deadline.reset.hours" = "%d시간 후 초기화";
 "deadline.reset.imminent" = "곧 초기화";
 "error.exit_status" = "%@ (종료 상태 %@)";
@@ -244,3 +246,5 @@
 "deadline.reset.minutes" = "%d분 후 초기화";
 "deadline.expiration.minutes" = "%d분 후 만료";
 "deadline.details" = "정확한 시간 보기";
+
+"menu.provider_available_metric" = "%@ %@ 잔여 %@";

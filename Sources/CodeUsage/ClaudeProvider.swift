@@ -16,17 +16,56 @@ struct ClaudeCredentials: Decodable, Sendable {
 actor ClaudeCodeProvider {
     private var inMemoryAccessToken: String?
     private var authorizedCredentials: ClaudeOAuth?
+    private var credentialsFailure: Error?
+    private var credentialLoad: Task<ClaudeOAuth, Error>?
+    private var credentialGeneration = UUID()
+    private let credentialReader: @Sendable (Bool) throws -> ClaudeOAuth
+
+    init(credentialReader: @escaping @Sendable (Bool) throws -> ClaudeOAuth = {
+        try ClaudeCodeProvider.readCredentials(allowInteraction: $0)
+    }) {
+        self.credentialReader = credentialReader
+    }
 
     func authorizeKeychain() throws {
-        authorizedCredentials = try Self.readCredentials(allowInteraction: true)
+        credentialGeneration = UUID()
+        credentialLoad?.cancel()
+        credentialLoad = nil
+        credentialsFailure = nil
+        authorizedCredentials = nil
+        inMemoryAccessToken = nil
+        do { authorizedCredentials = try credentialReader(true) }
+        catch { credentialsFailure = error; throw error }
+    }
+
+    func loadCredentials() async throws -> ClaudeOAuth {
+        if let authorizedCredentials { return authorizedCredentials }
+        if let credentialsFailure { throw credentialsFailure }
+        let reader = credentialReader
+        let generation = credentialGeneration
+        let task: Task<ClaudeOAuth, Error>
+        if let credentialLoad { task = credentialLoad }
+        else {
+            task = Task.detached(priority: .utility) { try reader(false) }
+            credentialLoad = task
+        }
+        do {
+            let oauth = try await task.value
+            guard generation == credentialGeneration else { throw CancellationError() }
+            authorizedCredentials = oauth
+            credentialLoad = nil
+            return oauth
+        } catch {
+            if generation == credentialGeneration {
+                credentialsFailure = error
+                credentialLoad = nil
+            }
+            throw error
+        }
     }
 
     func fetch() async throws -> ProviderSnapshot {
-        let cached = authorizedCredentials
-        let oauth = try await Task.detached(priority: .utility) {
-            do { return try Self.readCredentials() }
-            catch { if let cached { return cached }; throw error }
-        }.value
+        let oauth = try await loadCredentials()
 
         if let scopes = oauth.scopes, !scopes.isEmpty, !scopes.contains("user:profile") {
             throw UsageError.notSignedIn("请在 Claude Code 中重新登录以读取用量")
@@ -43,6 +82,8 @@ actor ClaudeCodeProvider {
 
         var response = try await requestUsage(accessToken: accessToken)
         if response.statusCode == 401 || response.statusCode == 403 {
+            authorizedCredentials = nil
+            inMemoryAccessToken = nil
             accessToken = try await refreshedToken(using: oauth.refreshToken)
             inMemoryAccessToken = accessToken
             response = try await requestUsage(accessToken: accessToken)

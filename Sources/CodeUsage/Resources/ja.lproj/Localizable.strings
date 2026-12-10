@@ -11,9 +11,11 @@
 "menu.cursor.reported_progress" = "Cursor · 全体の利用率 %d%%";
 "menu.cursor.personal_spend_limit_remaining" = "Cursor · 個人利用上限の残り %d%%";
 "deadline.expiration.days" = "%d 日後に期限切れ";
+"deadline.expiration.days_hours" = "%d 日 %d 時間後に期限切れ";
 "deadline.expiration.hours" = "%d 時間後に期限切れ";
 "deadline.expiration.imminent" = "まもなく期限切れ";
 "deadline.reset.days" = "%d 日後にリセット";
+"deadline.reset.days_hours" = "%d 日 %d 時間後にリセット";
 "deadline.reset.hours" = "%d 時間後にリセット";
 "deadline.reset.imminent" = "まもなくリセット";
 "error.exit_status" = "%@ （終了ステータス %@）";
@@ -244,3 +246,5 @@
 "deadline.reset.minutes" = "%d 分後にリセット";
 "deadline.expiration.minutes" = "%d 分後に期限切れ";
 "deadline.details" = "正確な日時を表示";
+
+"menu.provider_available_metric" = "%@ %@ 残り %@";

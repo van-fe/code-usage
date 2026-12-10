@@ -164,11 +164,14 @@ enum L10n {
 
     private static func sourceValue(for key: String) -> String {
         switch key {
+        case "menu.provider_available_metric": return "%@ · %@剩余 %@"
         case "deadline.expiration.days": return "%d 天后到期"
+        case "deadline.expiration.days_hours": return "%d 天 %d 小时后到期"
         case "deadline.expiration.minutes": return "%d 分钟后到期"
         case "deadline.expiration.hours": return "%d 小时后到期"
         case "deadline.expiration.imminent": return "即将到期"
         case "deadline.reset.days": return "%d 天后重置"
+        case "deadline.reset.days_hours": return "%d 天 %d 小时后重置"
         case "deadline.reset.minutes": return "%d 分钟后重置"
         case "deadline.reset.hours": return "%d 小时后重置"
         case "deadline.reset.imminent": return "即将重置"

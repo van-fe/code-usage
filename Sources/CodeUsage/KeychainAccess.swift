@@ -6,6 +6,16 @@ import Security
 /// Serialize every CodeUsage keychain operation while changing the process-wide
 /// legacy interaction setting, and restore it even if the operation fails.
 enum KeychainAccess {
+    struct ReadFailure: LocalizedError {
+        let status: OSStatus
+
+        var stopsBatch: Bool {
+            [errSecUserCanceled, errSecAuthFailed, errSecInteractionNotAllowed, errSecNotAvailable].contains(status)
+        }
+
+        var errorDescription: String? { L10n.text("请重启应用授权读取密钥") }
+    }
+
     private static let lock = NSRecursiveLock()
 
     static func withInteraction<T>(_ allowed: Bool, operation: () throws -> T) throws -> T {

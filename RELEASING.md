@@ -20,7 +20,7 @@ PR 和 `main` 分支会运行测试并生成 ad-hoc 签名的 App 与带完整�
 - `CodeUsage-<version>-macos-universal.zip`
 - `CodeUsage-<version>-source.zip`
 
-自动 DMG 通过 Finder 生成背景、窗口尺寸和图标位置。CI 产物使用 ad-hoc 签名。
+自动 DMG 在后台写入原背景、窗口尺寸和图标位置，并重新挂载压缩后的安装包校验图片与布局。打包脚本会将 `Scripts/dmg-layout-requirements.txt` 中固定版本的 Python 依赖安装到 `.cache/dmg-layout-deps`。CI 产物使用 ad-hoc 签名。
 
 如果 Release 已经存在但产物上传失败，或需要为旧 Release 补齐产物，可在 GitHub 的 **Actions → Release Please → Run workflow** 中输入 `release_tag`（例如 `v0.10.0`）。手动模式不会创建新版本，只会重新构建并覆盖指定 Release 的同名产物。
 

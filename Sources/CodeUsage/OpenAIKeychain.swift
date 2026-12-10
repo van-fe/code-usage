@@ -50,9 +50,7 @@ enum OpenAIKeychain {
         if status == errSecItemNotFound {
             throw UsageError.notSignedIn("请在设置中保存 OpenAI Admin API Key")
         }
-        if status != errSecSuccess && !allowInteraction {
-            throw UsageError.requestFailed("请重启应用授权读取密钥")
-        }
+        if status != errSecSuccess { throw KeychainAccess.ReadFailure(status: status) }
         guard status == errSecSuccess, let data = result as? Data,
               let key = String(data: data, encoding: .utf8) else { throw failure }
         return try validated(key)
