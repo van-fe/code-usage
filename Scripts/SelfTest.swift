@@ -1898,18 +1898,22 @@ struct SelfTest {
 
     private static func deadlineDescriptionsUseMinutesBelowOneHour() {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
-        let cases: [(TimeInterval, String)] = [
+        let minuteCases: [(TimeInterval, String)] = [
             (1, "1 分钟"), (60, "1 分钟"), (61, "2 分钟"),
             (2_520, "42 分钟"), (3_540, "59 分钟"),
-            (3_599, "60 分钟"), (3_600, "1 小时"), (7_200, "2 小时"),
+            (3_599, "60 分钟")
+        ]
+        let hourCases: [(TimeInterval, String)] = [
+            (3_600, "1 小时"), (7_200, "2 小时"),
             (86_399, "23 小时"), (86_400, "1 天"),
-            (90_000, "1 天 1 小时"),
-            (2 * 86_400 + 8 * 3_600 + 46 * 60, "2 天 8 小时"),
-            (3 * 86_400 - 1, "2 天 23 小时"), (3 * 86_400, "3 天")
+            (90_000, "1 天 1 小时")
+        ]
+        let dayCases: [(TimeInterval, String)] = [
+            (204_360, "2 天 8 小时"), (259_199, "2 天 23 小时"), (259_200, "3 天")
         ]
         for kind in [UsageMetric.DeadlineKind.reset, .expiration] {
             let action = kind == .reset ? "重置" : "到期"
-            for (interval, duration) in cases {
+            for (interval, duration) in minuteCases + hourCases + dayCases {
                 let metric = UsageMetric(id: "countdown", title: "额度", usedPercent: 0,
                     deadlineAt: now.addingTimeInterval(interval), deadlineKind: kind)
                 precondition(metric.deadlineDescription(at: now) == duration + "后" + action)
