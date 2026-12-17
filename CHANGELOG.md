@@ -44,6 +44,13 @@
 * Store all manually added API keys in one Keychain item, cache vault access once per app session, and safely migrate legacy per-account items.
 * Simplify interface copy, shorten authorization messages, and remove defensive explanations from the English and Chinese documentation.
 
+## [0.17.1](https://github.com/van-fe/code-usage/compare/v0.17.0...v0.17.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* use days off instead of weekends for work schedule settings ([57fb7be](https://github.com/van-fe/code-usage/commit/57fb7be41b6970617acdb3eb01e819f3fd717ac6))
+
 ## [0.17.0](https://github.com/van-fe/code-usage/compare/v0.16.2...v0.17.0) (2026-12-17)
 
 
