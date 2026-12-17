@@ -527,10 +527,16 @@ struct UsageMetric: Identifiable, Equatable, Sendable {
         }
     }
 
+    var usedQuantity: Double? {
+        guard case .quantity(let used, let limit, let remaining, _) = value else { return nil }
+        if let used { return used }
+        guard let limit, let remaining else { return nil }
+        return max(0, limit - remaining)
+    }
+
     var menuBarRemainingText: String {
         if showsProgress {
-            if remainingPercent > 0 && remainingPercent < 1 { return "<1%" }
-            return "\(Int(remainingPercent.rounded()))%"
+            return MenuBarValue.percentText(remainingPercent)
         }
         guard case .quantity(_, _, _?, _) = value else { return "–" }
         return UsageMetricDisplayFormatter.compactValueText(self) ?? "–"
@@ -576,13 +582,19 @@ struct UsageMetric: Identifiable, Equatable, Sendable {
         return remaining + "\n" + timestamp
     }
 
-    func suggestedUsedPercent(at date: Date = Date()) -> Double? {
+    func suggestedUsedPercent(at date: Date = Date(), excluding weekends: WorkSchedule? = nil,
+                              calendar: Calendar = Calendar(identifier: .gregorian)) -> Double? {
         // The team spend cap is a safety limit, not a monthly usage target.
         guard id != "on_demand_team" else { return nil }
         guard let deadlineAt, let windowDuration, windowDuration > 0 else { return nil }
         let remaining = deadlineAt.timeIntervalSince(date)
         if remaining > windowDuration { return 0 }
         if remaining <= 0 { return 100 }
+
+        if let weekends, windowDuration > 24 * 60 * 60, windowDuration <= 366 * 86400 {
+            return weekends.suggestedPercent(from: deadlineAt.addingTimeInterval(-windowDuration),
+                                              to: deadlineAt, at: date, calendar: calendar)
+        }
 
         let pacingUnit: TimeInterval = windowDuration >= 24 * 60 * 60
             ? 24 * 60 * 60
@@ -664,14 +676,18 @@ struct ProviderSnapshot: Equatable, Sendable {
         switch provider {
         case .codex:
             let limiting = quotas.min { $0.remainingPercent < $1.remainingPercent }
-            if let personal = quotas.first(where: { $0.id == "individual_limit" && $0.remainingPercent == 0 }) {
-                return personal
+            guard let limiting, limiting.remainingPercent == 0, limiting.id != "individual_limit" else {
+                return limiting
             }
-            if limiting?.remainingPercent == 0, limiting?.id != "individual_limit",
-               let credits = available.first(where: { $0.id == "workspace_credits" && ($0.remainingAmount ?? 0) > 0 }) {
-                return credits
-            }
-            return limiting
+            let personal = available.first { $0.id == "individual_limit" }
+            let workspace = available.first { $0.id == "workspace_credits" }
+            if let personal, personal.showsProgress && personal.remainingPercent == 0 { return limiting }
+            // The personal cap and workspace balance constrain the same credits.
+            let balances = [personal?.remainingAmount, workspace?.remainingAmount].compactMap { $0 }
+            guard let remaining = balances.min(), remaining.isFinite, remaining > 0 else { return limiting }
+            return UsageMetric(id: "available_credits", title: "可用余额", usedPercent: 0, deadlineAt: nil,
+                               value: .quantity(used: personal?.usedQuantity, limit: nil, remaining: remaining, unit: "credits"),
+                               showsProgress: false)
         case .claude:
             return quotas.min { $0.remainingPercent < $1.remainingPercent }
         case .antigravity:
@@ -704,7 +720,7 @@ struct ProviderSnapshot: Equatable, Sendable {
                 .min { $0.remainingPercent < $1.remainingPercent }
             if included == nil || included?.remainingPercent == 0,
                let addOn = available.first(where: { ["add_on_credits", "overage_balance"].contains($0.id) && ($0.remainingAmount ?? 0) > 0 }) {
-                return addOn
+                return balanceMetric([addOn]) ?? addOn
             }
             return included ?? available.first(where: { $0.remainingAmount != nil })
         case .deepseek:
@@ -728,6 +744,11 @@ struct ProviderSnapshot: Equatable, Sendable {
 
     private func creditPoolMetric(_ available: [UsageMetric]) -> UsageMetric? {
         let pools = available.filter { ["credits", "included", "add_on", "shared", "bonus"].contains($0.id) }
+        let included = pools.first { $0.id == "credits" || $0.id == "included" }
+        if let included, included.showsProgress && included.remainingPercent == 0 {
+            let extras = pools.filter { $0.id != included.id && $0.remainingAmount != nil }
+            if let balance = balanceMetric(extras), (balance.remainingAmount ?? 0) > 0 { return balance }
+        }
         if pools.count == 1 { return pools.first }
         return balanceMetric(pools) ?? pools.filter { $0.showsProgress }
             .max { $0.remainingPercent < $1.remainingPercent }
@@ -737,14 +758,17 @@ struct ProviderSnapshot: Equatable, Sendable {
     private func balanceMetric(_ pools: [UsageMetric], clampPools: Bool = true) -> UsageMetric? {
         guard let first = pools.first, case .quantity(_, _, _, let unit) = first.value else { return nil }
         var remaining = 0.0
+        var used: Double? = 0
         for pool in pools {
             guard case .quantity(_, _, _, let poolUnit) = pool.value,
                   poolUnit.lowercased() == unit.lowercased(), let amount = pool.remainingAmount else { return nil }
+            // A partial sum would understate usage when a pool only reports its balance.
+            used = used.flatMap { total in pool.usedQuantity.map { total + $0 } }
             remaining += clampPools ? max(0, amount) : amount
         }
         guard remaining.isFinite else { return nil }
         return UsageMetric(id: "available_balance", title: "可用余额", usedPercent: 0, deadlineAt: nil,
-                           value: .quantity(used: nil, limit: nil, remaining: max(0, remaining), unit: unit), showsProgress: false)
+                           value: .quantity(used: used, limit: nil, remaining: max(0, remaining), unit: unit), showsProgress: false)
     }
 
     var widgetPrimaryMetric: UsageMetric? {
@@ -763,6 +787,7 @@ struct ProviderDisplayState: Equatable, Sendable {
     var errorMessage: String?
     var isStale = false
     var requiresSignIn = false
+    var needsAPIKeychainAuthorization = false
 
     var menuBarSnapshot: ProviderSnapshot? {
         guard !isStale, !requiresSignIn, errorMessage == nil else { return nil }

@@ -116,3 +116,14 @@ jobs:
             "outputs/CodeUsage-$VERSION-macos-universal.zip" \
             "outputs/CodeUsage-$VERSION-source.zip" \
             --clobber
+
+      - name: Add localized highlights to the new GitHub Release
+        if: github.event_name != 'workflow_dispatch' || inputs.release_tag == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ needs.release-please.outputs.tag_name }}
+        run: |
+          set -euo pipefail
+          gh release view "$TAG_NAME" --json body --jq .body |
+            python3 Scripts/release_notes.py > "$RUNNER_TEMP/release-notes.md"
+          gh release edit "$TAG_NAME" --notes-file "$RUNNER_TEMP/release-notes.md"

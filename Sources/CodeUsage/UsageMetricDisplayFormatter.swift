@@ -106,7 +106,8 @@ enum UsageMetricDisplayFormatter {
     static func compactValueText(_ metric: UsageMetric) -> String? {
         guard case .quantity(let used, let limit, let remaining, let unit) = metric.value,
               let amount = remaining ?? used ?? limit else { return nil }
-        switch unit {
+        switch unit.uppercased() {
+        case "CREDITS": return decimal(amount)
         case "CNY": return "¥\(decimal(amount))"
         case "USD": return "$\(decimal(amount))"
         default: return "\(decimal(amount)) \(unit)"
@@ -133,7 +134,7 @@ enum UsageMetricDisplayFormatter {
         return "$\(amount)"
     }
 
-    private static func decimal(_ value: Double) -> String {
+    static func decimal(_ value: Double) -> String {
         let formatter = NumberFormatter()
         formatter.locale = L10n.locale
         formatter.numberStyle = .decimal

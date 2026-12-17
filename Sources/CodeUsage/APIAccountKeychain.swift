@@ -2,11 +2,16 @@ import Foundation
 import LocalAuthentication
 import Security
 
-/// Read saved credentials at startup and keep results until process exit.
+/// Cache silent startup results until an explicit retry or account change.
 struct APIAccountCredentialCache {
     private var values: [UUID: String] = [:]
-    private var failures: [UUID: UsageError] = [:]
+    private var failures: [UUID: Error] = [:]
     private var didRequestStartupAccess = false
+
+    private static func readError(_ error: Error) -> Error {
+        if error is KeychainAccess.ReadFailure { return error }
+        return (error as? UsageError) ?? .requestFailed("API 密钥读取失败")
+    }
 
     mutating func loadAtStartup(_ ids: [UUID],
         load: ([UUID]) -> [UUID: Result<String, Error>] = APIAccountKeychain.readAtStartup) {
@@ -17,7 +22,7 @@ struct APIAccountCredentialCache {
             switch result {
             case .success(let key): remember(key, for: id)
             case .failure(let error):
-                failures[id] = (error as? UsageError) ?? .requestFailed("API 密钥读取失败")
+                failures[id] = Self.readError(error)
             }
         }
     }
@@ -30,7 +35,7 @@ struct APIAccountCredentialCache {
             values[id] = value
             return value
         } catch {
-            let failure = (error as? UsageError) ?? .requestFailed("无法访问账户密钥，请解锁钥匙串并允许 CodeUsage 访问")
+            let failure = Self.readError(error)
             failures[id] = failure
             throw failure
         }
@@ -69,7 +74,7 @@ final class APIKeyVault {
 
     private func contents(allowInteraction: Bool) throws -> Payload {
         if let payload { return payload }
-        if let loadFailure { throw loadFailure }
+        if let loadFailure, !allowInteraction { throw loadFailure }
         do {
             let loaded: Payload
             if let data = try load(allowInteraction) {
@@ -91,10 +96,10 @@ final class APIKeyVault {
     func readAtStartup(_ ids: [UUID]) -> [UUID: Result<String, Error>] {
         lock.lock(); defer { lock.unlock() }
         guard !ids.isEmpty else { return [:] }
-        do { try migrateMissingKeys(ids, allowInteraction: true) }
+        do { try migrateMissingKeys(ids, allowInteraction: false) }
         catch { return Dictionary(uniqueKeysWithValues: Set(ids).map { ($0, .failure(error)) }) }
         return Dictionary(uniqueKeysWithValues: Set(ids).map { id in
-            (id, Result { try read(for: id, allowInteraction: true) })
+            (id, Result { try read(for: id) })
         })
     }
 
@@ -106,6 +111,7 @@ final class APIKeyVault {
             throw UsageError.notSignedIn("未找到 API Key，请编辑账户并重新保存密钥")
         }
         if let key = legacyValues[id] { return key }
+        if allowInteraction { legacyFailures.removeValue(forKey: id) }
         if let failure = legacyFailures[id] { throw failure }
         try migrateMissingKeys([id], allowInteraction: allowInteraction)
         if let key = legacyValues[id] { return key }
@@ -253,9 +259,5 @@ enum APIAccountKeychain {
                 kSecAttrAccount as String: "admin-api-key", kSecAttrSynchronizable as String: false]
         } else { request = query(id.uuidString) }
         _ = try? KeychainAccess.withInteraction(false) { SecItemDelete(request as CFDictionary) }
-    }
-
-    private static var failure: UsageError {
-        .requestFailed("请重启应用授权读取密钥")
     }
 }

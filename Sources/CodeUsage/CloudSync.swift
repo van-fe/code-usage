@@ -104,12 +104,105 @@ enum CloudSyncError: LocalizedError {
     }
 }
 
+protocol CalendarRecordStore {
+    func loadCalendarRecord(_ id: CKRecord.ID) async throws -> CKRecord
+    func saveCalendarRecord(_ record: CKRecord) async throws
+}
+
+extension CKDatabase: CalendarRecordStore {
+    func loadCalendarRecord(_ id: CKRecord.ID) async throws -> CKRecord {
+        try await record(for: id)
+    }
+
+    func saveCalendarRecord(_ record: CKRecord) async throws {
+        _ = try await save(record)
+    }
+}
+
 actor CloudUsageSyncService {
     static let containerIdentifier = "iCloud.com.van-fe.CodeUsage"
     static let recordType = "UsageSnapshot"
 
-    func save(_ snapshots: [CloudUsageSnapshot]) async throws {
-        guard !snapshots.isEmpty else { return }
+    // Keep the index small and fetch calendar bodies only when their revisions differ.
+    private struct CalendarIndex: Codable, Equatable {
+        let selectedID: String
+        let selectedAt: Date
+        let switches: [String: WeekendPreferences.Switch]
+        let revisions: [String: Date]
+
+        init(_ prefs: WeekendPreferences) {
+            selectedID = prefs.library.selectedID
+            selectedAt = prefs.library.selectedAt
+            switches = prefs.switches
+            revisions = prefs.library.entries.mapValues(\.modified)
+        }
+    }
+
+    func syncCalendars(_ local: WeekendPreferences) async throws -> WeekendPreferences {
+        try await syncCalendars(local, in: privateDatabase())
+    }
+
+    func syncCalendars(_ local: WeekendPreferences, in database: CalendarRecordStore) async throws -> WeekendPreferences {
+        for attempt in 0...2 {
+            try Task.checkCancellation()
+            do {
+                return try await reconcile(local, in: database)
+            } catch let error as CKError where error.code == .serverRecordChanged && attempt < 2 {
+                continue
+            }
+        }
+        throw CKError(.serverRecordChanged)
+    }
+
+    private func calendarRecord(_ key: String, in database: CalendarRecordStore) async throws -> CKRecord {
+        try Task.checkCancellation()
+        let id = CKRecord.ID(recordName: key)
+        do {
+            return try await database.loadCalendarRecord(id)
+        } catch let error as CKError where error.code == .unknownItem {
+            return CKRecord(recordType: Self.recordType, recordID: id)
+        }
+    }
+
+    private func write<T: Encodable>(_ value: T, to record: CKRecord, in database: CalendarRecordStore) async throws {
+        try Task.checkCancellation()
+        record["provider"] = record.recordID.recordName as CKRecordValue
+        record["schemaVersion"] = 1 as CKRecordValue
+        record["updatedAt"] = Date() as CKRecordValue
+        record["payload"] = try JSONEncoder().encode(value) as CKRecordValue
+        try await database.saveCalendarRecord(record)
+    }
+
+    private func reconcile(_ local: WeekendPreferences, in database: CalendarRecordStore) async throws -> WeekendPreferences {
+        let record = try await calendarRecord("weekend-index-v1", in: database)
+        let index = try (record["payload"] as? Data).map { try JSONDecoder().decode(CalendarIndex.self, from: $0) }
+        var merged = local
+        var remote = CalendarLibrary(selectedID: index?.selectedID ?? WeekendRule.saturdaySunday.rawValue,
+                                     selectedAt: index?.selectedAt ?? .distantPast)
+        let revisions = index?.revisions ?? [:]
+        let ids = Set(revisions.keys).union(local.library.entries.keys)
+        for id in ids where revisions[id] != local.library.entries[id]?.modified {
+            let body = try await calendarRecord("weekend-calendar-\(id)", in: database)
+            let item = try (body["payload"] as? Data).map { try JSONDecoder().decode(CustomCalendar.self, from: $0) }
+            if let item {
+                guard item.id == id else { throw CKError(.invalidArguments) }
+                remote.entries[id] = item
+            } else if revisions[id] != nil {
+                throw CKError(.unknownItem)
+            }
+            if let mine = local.library.entries[id], item.map({ mine.modified > $0.modified }) ?? true {
+                try await write(mine, to: body, in: database)
+            }
+        }
+        merged.merge(WeekendPreferences(library: remote, switches: index?.switches ?? [:]))
+        let result = CalendarIndex(merged)
+        if result != index {
+            try await write(result, to: record, in: database)
+        }
+        return merged
+    }
+
+    private func privateDatabase() async throws -> CKDatabase {
         guard Self.hasRequiredEntitlement() else {
             throw CloudSyncError.missingEntitlement
         }
@@ -120,7 +213,12 @@ actor CloudUsageSyncService {
             throw CloudSyncError.accountUnavailable(accountStatus)
         }
 
-        let database = container.privateCloudDatabase
+        return container.privateCloudDatabase
+    }
+
+    func save(_ snapshots: [CloudUsageSnapshot]) async throws {
+        guard !snapshots.isEmpty else { return }
+        let database = try await privateDatabase()
         for snapshot in snapshots {
             try Task.checkCancellation()
             let recordID = CKRecord.ID(recordName: "usage-\(snapshot.provider)")

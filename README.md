@@ -29,7 +29,7 @@ The screenshots below use illustrative usage figures and spending amounts.
 
 ## Features
 
-- Show usage in the menu bar with Brief, Moderate, and Full display modes, plus independent visibility controls for each tool.
+- In Menu Bar Display, independently toggle the CodeUsage logo, tool icons and usage values. Show Remaining and Show Used apply to both percentages and credits.
 - Add one adaptive system widget to Notification Center on macOS 13+, or place it on the desktop on macOS 14+, and choose its small, medium, or large size.
 - Open a right-aligned panel from the menu bar while preserving the native selected state.
 - Refresh usage or open the corresponding app with one click; action buttons provide hover feedback.
@@ -40,7 +40,10 @@ The screenshots below use illustrative usage figures and spending amounts.
 - Provide an isolated subscription simulation mode for checking free, personal, team, and enterprise layouts.
 - Launch automatically at login, with an option to disable it at any time from the bottom of the panel.
 - Check for app updates every six hours and automatically download verified updates. Install when quitting, or choose to install and relaunch immediately; both automatic checks and installation can be disabled in Settings.
-- Optionally sync a reduced usage snapshot through iCloud for future iPhone clients.
+- In Weekend calendar, duplicate any calendar, rename it, and select dates to mark as workdays or days off. Enable Skip weekends for a model to calculate suggested usage for multi-day quotas using workdays.
+- Regional holidays for this year and next update weekly and stay available offline. Your edits take priority until you reset those dates to the original calendar.
+- What’s New disappears from the footer once you read it. Reopen it from Software Update at any time.
+- Turn on iCloud sync to share calendars and per-model weekend settings across Macs.
 - Open the CodeUsage project homepage from the GitHub button at the bottom of the panel.
 - Show a clear empty state and guidance when no supported tools are detected.
 - No telemetry; login tokens are not written to CodeUsage logs or usage snapshots.
@@ -138,7 +141,7 @@ All API presets share **Allowance limit** and **Monthly reset day** settings. Le
 
 Cards show used/limit, remaining allowance, time until reset, and model input/output tokens.
 
-All API keys share one local Keychain item, managed through **Keychain Access**: service `com.van-fe.CodeUsage.api-accounts`, account `api-key-vault-v1`. The app requests access to saved API keys at startup, then uses the in-memory cache until it quits. Adding, replacing, or deleting a key also updates the cache. Existing account keys merge into this item when read.
+All API keys share one local Keychain item, managed through **Keychain Access**: service `com.van-fe.CodeUsage.api-accounts`, account `api-key-vault-v1`. The app reads saved keys silently at startup and caches them in memory until it quits. If access is required, click **Authorize Keychain** at the bottom of the panel. Adding, replacing, or deleting a key also updates the cache. Existing account keys merge into this item when read.
 
 Account settings are stored in local preferences. The app supports macOS 13 Ventura and later and uses the system Keychain.
 
@@ -162,7 +165,7 @@ After opening it, switch among Free Trial, Individual, Team, and Enterprise at t
 2. Open the DMG and drag `CodeUsage.app` into the Applications folder.
 3. Launch CodeUsage. A dashboard icon and the remaining percentage of each enabled tool's primary metric will appear in the menu bar.
 
-Use the gear menu to choose a menu bar mode. To add the system widget, edit the macOS widget gallery, choose CodeUsage, and select the size you need. On macOS 14 or later, right-click the widget and choose Edit Widget: small widgets can show 1 selected metric, medium widgets up to 3, and large widgets always show every metric grouped by provider.
+Use the gear menu to customize the menu bar. To add the system widget, edit the macOS widget gallery, choose CodeUsage, and select the size you need. On macOS 14 or later, right-click the widget and choose Edit Widget: small widgets can show 1 selected metric, medium widgets up to 3, and large widgets always show every metric grouped by provider.
 
 The Universal build supports:
 
@@ -191,9 +194,9 @@ Official builds use Apple Developer ID signing and Apple notarization. Download 
 
 Usage requests go to the corresponding service or the account’s configured endpoint. Cursor credentials are decrypted locally, and sign-in tokens are cached in app memory.
 
-Widgets read a local App Group usage snapshot. Optional iCloud sync sends provider names, plans, usage, amounts, and refresh times to the user’s private CloudKit database.
+Widgets read a local App Group usage snapshot. Optional iCloud sync sends provider names, plans, usage, amounts, refresh times, the selected calendar, custom calendar names and schedules, and per-model weekend settings to the user’s private CloudKit database.
 
-API account access is requested automatically at startup. Authorize Cursor/Claude Keychain access from their card menus.
+Authorize Keychain access for API accounts, Cursor and Claude from their card menus.
 
 ## Build from Source
 

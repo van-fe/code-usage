@@ -9,11 +9,17 @@ enum KeychainAccess {
     struct ReadFailure: LocalizedError {
         let status: OSStatus
 
-        var stopsBatch: Bool {
-            [errSecUserCanceled, errSecAuthFailed, errSecInteractionNotAllowed, errSecNotAvailable].contains(status)
+        var needsAuthorization: Bool {
+            [errSecUserCanceled, errSecAuthFailed, errSecInteractionNotAllowed].contains(status)
         }
 
-        var errorDescription: String? { L10n.text("请重启应用授权读取密钥") }
+        var stopsBatch: Bool { needsAuthorization || status == errSecNotAvailable }
+
+        var errorDescription: String? {
+            if needsAuthorization { return L10n.text("需要授权才能读取已保存的 API Key") }
+            if status == errSecNotAvailable { return L10n.text("钥匙串暂时不可用") }
+            return L10n.text("API 密钥读取失败")
+        }
     }
 
     private static let lock = NSRecursiveLock()

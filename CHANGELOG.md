@@ -4,6 +4,14 @@
 
 ### Features
 
+* Refresh regional holidays weekly, keep them available offline and preserve custom workdays and days off.
+* Show What’s New in the footer until you open it for each version. Include the same highlights on GitHub in seven languages.
+* Open Software Update → What’s New to read the highlights in your chosen app language.
+* Choose which icons and numbers appear in the menu bar and switch between remaining and used values for percentages and credits. API icons now have an API badge.
+* See credit usage or balance when the plan quota runs out in Codex, Devin, Kiro, and Qoder.
+* Turn on Skip weekends for individual tools and API accounts to base multi-day usage suggestions on workdays.
+* Pick a regional holiday calendar or duplicate one and edit several dates at once. iCloud sync includes calendars and each account’s weekend setting.
+
 * Add Antigravity CLI quota tracking with per-model 5-hour and weekly windows.
 * Show precise remaining time and the local reset or expiration date when hovering over a deadline.
 * Use the shared plan badge for API accounts and move Quit into the settings menu.
@@ -11,7 +19,7 @@
 * Add multiple API accounts with DeepSeek, OpenAI, OpenRouter, and custom HTTPS GET presets, a shared Keychain vault, and query previews.
 * Add allowance limits and monthly reset days for every API account, including short-month handling, cycle progress, and remaining amounts.
 * Add a centered API account button and align account form labels and controls.
-* Request saved API key access automatically at startup and use the in-memory cache until the app quits; replace Claude’s security CLI read and add explicit Cursor/Claude authorization actions.
+* Read saved API keys silently on startup. If macOS needs permission, click Authorize Keychain at the bottom of the panel.
 * Identify local Keychain storage below the API key field and document macOS 13/14 compatibility checks.
 
 ### Bug Fixes

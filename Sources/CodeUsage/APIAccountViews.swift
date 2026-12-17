@@ -1,38 +1,7 @@
 import AppKit
 import SwiftUI
 
-@MainActor
-final class APIAccountWindowController: NSWindowController, NSWindowDelegate {
-    var onClose: (() -> Void)?
-
-    init(store: UsageStore, account: APIAccount?, locale: Locale) {
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 500, height: 650),
-                              styleMask: [.titled, .closable], backing: .buffered, defer: false)
-        window.title = L10n.text(account == nil ? "添加 API 账户" : "编辑 API 账户")
-        window.isReleasedWhenClosed = false
-        super.init(window: window)
-        window.delegate = self
-        window.contentViewController = NSHostingController(rootView:
-            APIAccountEditorView(store: store, account: account, close: { [weak self] in self?.close() })
-                .environment(\.locale, locale))
-        window.center()
-    }
-
-    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
-
-    func present() {
-        NSApplication.shared.activate(ignoringOtherApps: true)
-        showWindow(nil)
-        window?.makeKeyAndOrderFront(nil)
-    }
-
-    func windowWillClose(_ notification: Notification) {
-        window?.contentViewController = nil
-        onClose?()
-    }
-}
-
-private struct APIAccountEditorView: View {
+struct APIAccountEditorView: View {
     @ObservedObject var store: UsageStore
     let existing: APIAccount?
     let close: () -> Void
@@ -265,6 +234,10 @@ private struct APIAccountEditorView: View {
 struct APIAccountCard: View {
     let account: APIAccount
     let state: ProviderDisplayState
+    @Binding var skipsWeekends: Bool
+    let weekendRule: WorkSchedule
+    let isAuthorizing: Bool
+    let authorize: () -> Void
     let edit: () -> Void
     let toggleMenuBar: () -> Void
     let delete: () throws -> Void
@@ -283,10 +256,18 @@ struct APIAccountCard: View {
                     toggleMenuBarVisibility: toggleMenuBar,
                     accessibilityLabel: L10n.text("API 账户操作") + " " + account.name
                 ) {
+                    Button(action: authorize) {
+                        Label("授权钥匙串读取", systemImage: "key")
+                    }
+                    .disabled(isAuthorizing)
                     Button(action: edit) {
                         Label("编辑账户…", systemImage: "pencil")
                     }
                     Divider()
+                    if account.monthlyBudget != nil {
+                        Toggle("周末不使用", isOn: $skipsWeekends)
+                        Divider()
+                    }
                     Button(role: .destructive) {
                         do { try delete() } catch { self.error = error.localizedDescription }
                     } label: {
@@ -304,7 +285,18 @@ struct APIAccountCard: View {
                                 .monospacedDigit().multilineTextAlignment(.trailing)
                         }
                         .font(.caption)
-                        if metric.showsProgress { ProgressView(value: metric.clampedPercent, total: 100).tint(.accentColor) }
+                        if metric.showsProgress {
+                            if skipsWeekends, let suggested = metric.suggestedUsedPercent(excluding: weekendRule) {
+                                HStack {
+                                    UsageProgressBar(usedPercent: metric.clampedPercent,
+                                                     suggestedPercent: suggested, fillColor: .accentColor)
+                                    Text(L10n.format("usage.suggested_percent", Int(suggested.rounded())))
+                                        .font(.caption2).foregroundStyle(suggestedUsageColor)
+                                }
+                            } else {
+                                ProgressView(value: metric.clampedPercent, total: 100).tint(.accentColor)
+                            }
+                        }
                         if metric.id == "cycle_allowance" {
                             HStack {
                                 if let remaining = UsageMetricDisplayFormatter.remainingValueText(metric) { Text(remaining) }
@@ -320,11 +312,13 @@ struct APIAccountCard: View {
             }
             if let message = error ?? state.errorMessage {
                 Text(L10n.userFacing(message)).font(.caption).foregroundStyle(.orange)
-                Button(action: edit) {
-                    Label("编辑账户…", systemImage: "pencil")
+                if error != nil || !state.needsAPIKeychainAuthorization {
+                    Button(action: edit) {
+                        Label("编辑账户…", systemImage: "pencil")
+                    }
+                    .font(.caption2)
+                    .buttonStyle(CompactActionButtonStyle())
                 }
-                .font(.caption2)
-                .buttonStyle(CompactActionButtonStyle())
             }
         }
         .padding(12)

@@ -2,7 +2,7 @@ import AppKit
 import CodeUsageDisplay
 import SwiftUI
 
-private let suggestedUsageColor = Color(red: 0.22, green: 0.78, blue: 0.53)
+let suggestedUsageColor = Color(red: 0.22, green: 0.78, blue: 0.53)
 
 struct DashboardView: View {
     @ObservedObject var store: UsageStore
@@ -10,6 +10,8 @@ struct DashboardView: View {
     @ObservedObject var appUpdates: AppUpdateManager
     @ObservedObject var localization: LocalizationManager
     @State private var showsArchivedProviders = false
+    let showReleaseNotes: () -> Void
+    let editWeekendRule: () -> Void
     let editAPIAccount: (APIAccount?) -> Void
 
     var body: some View {
@@ -30,6 +32,15 @@ struct DashboardView: View {
         .frame(width: 360)
     }
 
+    private func weekendBinding(_ id: String) -> Binding<Bool> {
+        Binding(
+            get: { store.weekends.excludedIDs.contains(id) },
+            set: { enabled in
+                store.weekends.setExcluded(enabled, for: id)
+            }
+        )
+    }
+
     private var providerContent: some View {
         VStack(spacing: 12) {
             if store.installedProviders.isEmpty && store.apiAccounts.isEmpty {
@@ -41,6 +52,8 @@ struct DashboardView: View {
                     ProviderCard(
                         provider: provider,
                         state: store.state(for: provider),
+                        skipsWeekends: weekendBinding(provider.id),
+                        weekendRule: store.activeSchedule,
                         showsSubscriptionGroups: store.isSimulationMode,
                         isShownInMenuBar: store.isShownInMenuBar(provider),
                         cursorIndividualLimitDollars: store.cursorIndividualLimitDollars,
@@ -62,6 +75,10 @@ struct DashboardView: View {
             }
             ForEach(store.apiAccounts) { account in
                 APIAccountCard(account: account, state: store.apiState(for: account),
+                               skipsWeekends: weekendBinding(account.displayID),
+                               weekendRule: store.activeSchedule,
+                               isAuthorizing: store.isAuthorizingAPIKeychain,
+                               authorize: { Task { await store.authorizeAPIKeychain(account) } },
                                edit: { editAPIAccount(account) },
                                toggleMenuBar: { store.toggleAPIMenuBar(account) },
                                delete: { try store.deleteAPIAccount(account) })
@@ -325,6 +342,34 @@ struct DashboardView: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
+            if let account = store.pendingAPIKeychainAccount {
+                Button {
+                    Task { await store.authorizeAPIKeychain(account) }
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "key")
+                            .rotationEffect(.degrees(45))
+                            .frame(width: 12, height: 12)
+                        Text("授权钥匙串")
+                    }
+                    .font(.caption.weight(.medium))
+                    .fixedSize()
+                }
+                .buttonStyle(CompactActionButtonStyle())
+                .disabled(store.isAuthorizingAPIKeychain)
+                .opacity(store.isAuthorizingAPIKeychain ? 0.45 : 1)
+                .help("需要授权才能读取已保存的 API Key")
+                .accessibilityLabel("授权钥匙串")
+                .accessibilityHint("需要授权才能读取已保存的 API Key")
+            }
+            if appUpdates.hasUnreadNotes && !store.isSimulationMode {
+                Button(action: showReleaseNotes) {
+                    Text("查看更新")
+                        .font(.caption.weight(.medium))
+                        .fixedSize()
+                }
+                .buttonStyle(CompactActionButtonStyle())
+            }
             Menu {
                 Picker(
                     selection: Binding(
@@ -341,48 +386,45 @@ struct DashboardView: View {
                         Text(verbatim: language.nativeTitle).tag(language)
                     }
                 } label: {
-                    Label {
-                        Text("语言")
-                    } icon: {
-                        Image(systemName: "globe")
-                            .font(.system(size: 12, weight: .regular))
-                            .frame(width: 14, height: 14)
-                    }
+                    Label("语言", systemImage: "globe")
                 }
                 .id(localization.language)
 
                 Menu {
-                    Picker(
-                        "展示模式",
-                        selection: Binding(
-                            get: { store.menuBarPresentationMode },
-                            set: { store.setMenuBarPresentationMode($0) }
-                        )
-                    ) {
-                        ForEach(UsagePresentationMode.allCases) { mode in
-                            Text(mode.localizedTitle).tag(mode)
-                        }
+                    Toggle("显示 CodeUsage Logo", isOn: $store.menuBar.showsLogo)
+                    Toggle("显示工具图标", isOn: $store.menuBar.showsIcons)
+                    Toggle("显示用量数值", isOn: $store.menuBar.showsValues)
+                    Divider()
+                    Picker("显示用量数值", selection: $store.menuBar.value) {
+                        Text("显示剩余").tag(MenuBarValue.remaining)
+                        Text("显示已用").tag(MenuBarValue.used)
                     }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
                 } label: {
                     Label("状态栏展示", systemImage: "menubar.rectangle")
                 }
 
-                if !store.isSimulationMode {
-                    Toggle(
-                        "iCloud 同步",
-                        isOn: Binding(
-                            get: { store.isCloudSyncEnabled },
-                            set: { store.setCloudSyncEnabled($0) }
-                        )
-                    )
+                Button(action: editWeekendRule) {
+                    Label("周末定义", systemImage: "calendar")
+                }
 
-                    Toggle(
-                        "登录时启动",
-                        isOn: Binding(
-                            get: { launchAtLogin.isEnabled },
-                            set: { launchAtLogin.setEnabled($0) }
-                        )
-                    )
+                if !store.isSimulationMode {
+                    Divider()
+
+                    Toggle(isOn: Binding(
+                        get: { store.isCloudSyncEnabled },
+                        set: { store.setCloudSyncEnabled($0) }
+                    )) {
+                        Label("iCloud 同步", systemImage: "icloud")
+                    }
+
+                    Toggle(isOn: Binding(
+                        get: { launchAtLogin.isEnabled },
+                        set: { launchAtLogin.setEnabled($0) }
+                    )) {
+                        Label("登录时启动", systemImage: "arrow.right.square")
+                    }
 
                     if launchAtLogin.requiresApproval {
                         Button {
@@ -403,47 +445,13 @@ struct DashboardView: View {
 
                 Divider()
 
-                Text(verbatim: "CodeUsage \(appUpdates.version)")
-
-                Button {
-                    appUpdates.checkForUpdates()
-                } label: {
-                    Label("检查更新…", systemImage: "arrow.triangle.2.circlepath")
-                }
-                .disabled(!appUpdates.canCheckForUpdates || store.isSimulationMode)
-
-                Toggle(
-                    "自动检查更新",
-                    isOn: Binding(
-                        get: { appUpdates.automaticallyChecksForUpdates },
-                        set: { appUpdates.setAutomaticallyChecksForUpdates($0) }
-                    )
-                )
-                .disabled(!appUpdates.isStarted || store.isSimulationMode)
-
-                Toggle(
-                    "自动下载并安装更新",
-                    isOn: Binding(
-                        get: { appUpdates.automaticallyDownloadsUpdates },
-                        set: { appUpdates.setAutomaticallyDownloadsUpdates($0) }
-                    )
-                )
-                .disabled(!appUpdates.isStarted
-                    || !appUpdates.automaticallyChecksForUpdates
-                    || store.isSimulationMode)
-                .help(L10n.text("更新会在后台下载并校验，在退出时安装；也可选择立即安装并重新启动。"))
-
-                if let error = appUpdates.startupError {
-                    Text(verbatim: error)
-                }
-
-                Divider()
+                updateMenu
 
                 Button {
                     openGitHubRepository()
                 } label: {
                     Label {
-                        Text("打开 GitHub 主页")
+                        Text("GitHub 主页")
                     } icon: {
                         GitHubMarkIcon(size: 12)
                             .frame(width: 14, height: 14)
@@ -474,6 +482,43 @@ struct DashboardView: View {
         .padding(.vertical, 10)
     }
 
+    private var updateMenu: some View {
+        Menu {
+            Text(verbatim: "CodeUsage \(appUpdates.version)")
+            if let error = appUpdates.startupError {
+                Text(verbatim: error)
+            }
+            Button("更新说明…", action: showReleaseNotes)
+            Button("检查更新…") { appUpdates.checkForUpdates() }
+                .disabled(!appUpdates.canCheckForUpdates || store.isSimulationMode)
+
+            Divider()
+
+            Toggle(
+                "自动检查更新",
+                isOn: Binding(
+                    get: { appUpdates.automaticallyChecksForUpdates },
+                    set: { appUpdates.setAutomaticallyChecksForUpdates($0) }
+                )
+            )
+            .disabled(!appUpdates.isStarted || store.isSimulationMode)
+
+            Toggle(
+                "自动下载并安装更新",
+                isOn: Binding(
+                    get: { appUpdates.automaticallyDownloadsUpdates },
+                    set: { appUpdates.setAutomaticallyDownloadsUpdates($0) }
+                )
+            )
+            .disabled(!appUpdates.isStarted
+                || !appUpdates.automaticallyChecksForUpdates
+                || store.isSimulationMode)
+            .help(L10n.text("更新会在后台下载并校验，在退出时安装；也可选择立即安装并重新启动。"))
+        } label: {
+            Label("软件更新", systemImage: "arrow.triangle.2.circlepath")
+        }
+    }
+
     private var settingsMenuHelp: String {
         var details = [L10n.text("设置与链接")]
         if !store.isSimulationMode {
@@ -499,11 +544,11 @@ struct DashboardView: View {
     private var cloudSyncHelp: String {
         switch store.cloudSyncStatus {
         case .disabled:
-            return L10n.text("开启后，只把用量展示快照同步到你的 iCloud 私有数据库。")
+            return L10n.text("将用量快照、日历和各模型的周末开关同步到 iCloud。")
         case .idle:
-            return L10n.text("已开启；下次刷新后会同步用量快照。")
+            return L10n.text("下次刷新时同步日历和用量。")
         case .syncing:
-            return L10n.text("正在同步用量快照到 iCloud…")
+            return L10n.text("正在同步到 iCloud…")
         case .synced(let date):
             return L10n.format(
                 "cloud.last_synced",
@@ -716,6 +761,9 @@ struct CardHeaderActions<Content: View>: View {
 private struct ProviderCard: View {
     let provider: ProviderKind
     let state: ProviderDisplayState
+    @Binding var skipsWeekends: Bool
+    let weekendRule: WorkSchedule
+    private var excludedDays: WorkSchedule? { skipsWeekends ? weekendRule : nil }
     let showsSubscriptionGroups: Bool
     let isShownInMenuBar: Bool
     let cursorIndividualLimitDollars: Double?
@@ -766,6 +814,8 @@ private struct ProviderCard: View {
                         }
                         Divider()
                     }
+                    Toggle("周末不使用", isOn: $skipsWeekends)
+                    Divider()
                     Button(action: archiveProvider) {
                         Label("归档", systemImage: "archivebox")
                     }
@@ -1030,7 +1080,7 @@ private struct ProviderCard: View {
         else { return nil }
 
         let suggestions = progressMetrics.compactMap {
-            $0.suggestedUsedPercent().map { Int($0.rounded()) }
+            $0.suggestedUsedPercent(excluding: excludedDays).map { Int($0.rounded()) }
         }
         let suggestedPercent: Int?
         if suggestions.count == progressMetrics.count,
@@ -1092,7 +1142,7 @@ private struct ProviderCard: View {
         _ metric: UsageMetric,
         showsInlineTimeline: Bool
     ) -> some View {
-        let suggested = metric.showsProgress ? metric.suggestedUsedPercent() : nil
+        let suggested = metric.showsProgress ? metric.suggestedUsedPercent(excluding: excludedDays) : nil
         let isCursorSummary = provider == .cursor && metric.id == "total"
         let isCursorDetail = provider == .cursor && ["auto", "api"].contains(metric.id)
         return VStack(alignment: .leading, spacing: 5) {
@@ -1289,7 +1339,7 @@ private struct ProviderCard: View {
 
 }
 
-private struct UsageProgressBar: View {
+struct UsageProgressBar: View {
     let usedPercent: Double
     let suggestedPercent: Double?
     let fillColor: Color
@@ -1774,18 +1824,13 @@ struct ProviderAppIcon: View {
             }
         }
         .frame(width: size, height: size)
-        .scaleEffect(ProviderIconMetrics.visualScale(for: provider))
         .foregroundStyle(.primary)
         .accessibilityHidden(true)
     }
 
     private var templateIcon: NSImage? {
-        guard let resourceURL = Bundle.main.resourceURL?
-            .appendingPathComponent("provider-\(provider.rawValue).svg"),
-              let image = NSImage(contentsOf: resourceURL) else { return nil }
-        image.size = NSSize(width: size, height: size)
-        image.isTemplate = true
-        return image
+        guard let url = Bundle.main.resourceURL?.appendingPathComponent("provider-\(provider.rawValue).svg") else { return nil }
+        return ProviderIconMetrics.icon(at: url)
     }
 
     private var fallbackSymbol: String {

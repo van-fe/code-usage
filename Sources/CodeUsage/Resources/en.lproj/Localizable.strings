@@ -52,7 +52,6 @@
 "跟随系统" = "Follow System";
 "简体中文" = "Simplified Chinese";
 "繁體中文" = "Traditional Chinese";
-"打开 GitHub 主页" = "Open GitHub Homepage";
 "iCloud 同步" = "iCloud Sync";
 "语言" = "Language";
 "设置与链接" = "Settings and Links";
@@ -61,10 +60,6 @@
 "launch_at_login.enable_failed" = "Could not enable Launch at Login. Try again later. If it still fails, check CodeUsage in System Settings → General → Login Items.";
 "launch_at_login.disable_failed" = "Could not disable Launch at Login. Try again later. If it still fails, check CodeUsage in System Settings → General → Login Items.";
 
-"简略" = "Brief";
-"中度" = "Moderate";
-"完整" = "Full";
-"展示模式" = "Display Mode";
 "状态栏展示" = "Menu Bar Display";
 "桌面展示" = "Desktop Display";
 "桌面展示模式" = "Desktop Display Mode";
@@ -201,9 +196,6 @@
 "好" = "OK";
 "打开 CodeUsage" = "Open CodeUsage";
 
-"开启后，只把用量展示快照同步到你的 iCloud 私有数据库。" = "When enabled, only usage display snapshots are synced to your private iCloud database.";
-"已开启；下次刷新后会同步用量快照。" = "Enabled; usage snapshots will sync after the next refresh.";
-"正在同步用量快照到 iCloud…" = "Syncing usage snapshots to iCloud…";
 "当前 App 未包含 iCloud 签名权限，请安装正式签名版本。" = "This app does not include signed iCloud entitlements. Install an officially signed build.";
 "这台 Mac 尚未登录 iCloud。" = "This Mac is not signed in to iCloud.";
 "当前 iCloud 账号受到系统限制。" = "The current iCloud account is restricted by the system.";
@@ -385,7 +377,6 @@
 "Token 用量暂不可用" = "Token usage unavailable";
 "查询当前 Key 的消费和限额" = "Read this key's spending and limit";
 "用量接口（GET）" = "Usage endpoint (GET)";
-"请重启应用授权读取密钥" = "Restart the app to authorize key access";
 
 /* API cycle allowance */
 "周期额度" = "Cycle allowance";
@@ -433,3 +424,75 @@
 "deadline.details" = "View exact time";
 
 "menu.provider_available_metric" = "%@ %@ remaining %@";
+
+"周末不使用" = "Skip weekends";
+"周末定义" = "Weekend calendar";
+"周六、周日" = "Saturday and Sunday";
+"中国大陆" = "Mainland China";
+"台湾" = "Taiwan";
+"香港" = "Hong Kong";
+"澳门" = "Macao";
+"周末" = "Weekend";
+"节假日" = "Holiday";
+"补班" = "Make-up day";
+"工作日" = "Workday";
+"上一年" = "Previous year";
+"下一年" = "Next year";
+"点击日期查看详情" = "Select a date for details";
+"取消" = "Cancel";
+"保存" = "Save";
+"复制日历" = "Duplicate calendar";
+"日历名称" = "Calendar name";
+"删除日历" = "Delete calendar";
+"删除此日历？" = "Delete this calendar?";
+"日期安排" = "Day type";
+"跟随原日历" = "Use base calendar";
+"上班" = "Work";
+"休息" = "Off";
+"自定义休息日" = "Custom day off";
+"将用量快照、日历和各模型的周末开关同步到 iCloud。" = "Sync usage snapshots, calendars and per-model weekend settings to iCloud.";
+"下次刷新时同步日历和用量。" = "Calendars and usage will sync on the next refresh.";
+"正在同步到 iCloud…" = "Syncing to iCloud…";
+"默认（周六日）" = "Default (Sat–Sun)";
+"各地区节假日" = "Regional holidays";
+"自定义" = "Custom";
+"暂无自定义日历" = "No custom calendars yet";
+"已选 %d 天" = "Days selected: %d";
+"清空选择" = "Clear selection";
+"⌘ 点击多选，⇧ 点击连续选择" = "⌘-click to select multiple dates, ⇧-click for a range";
+"关闭" = "Close";
+"已保存" = "Saved";
+"今天" = "Today";
+"授权钥匙串" = "Authorize Keychain";
+"需要授权才能读取已保存的 API Key" = "Allow access to read saved API keys";
+"钥匙串暂时不可用" = "Keychain is temporarily unavailable";
+"软件更新" = "Software Update";
+"GitHub 主页" = "GitHub Repository";
+"显示 CodeUsage Logo" = "Show CodeUsage logo";
+"剩余" = "Remaining";
+"已使用" = "Used";
+"显示工具图标" = "Show tool icons";
+"显示用量数值" = "Show usage values";
+"显示剩余" = "Show Remaining";
+"显示已用" = "Show Used";
+
+"更新说明" = "What’s New";
+"查看更新" = "What’s New";
+"更新说明…" = "What’s New…";
+"notes.display" = "Choose whether to show the CodeUsage logo, tool icons and usage numbers. API accounts have an API badge below the icon.";
+"notes.credits.title" = "Credits after you hit a limit";
+"notes.credits" = "When your Codex, Devin, Kiro or Qoder plan runs out and you have extra credits, choose Show Remaining to see your balance or Show Used to see how many credits you’ve spent.";
+"notes.weekends" = "Turn this on in a tool’s … menu to skip days off in multi-day usage suggestions. Actual usage and five-hour limits stay the same.";
+"notes.calendar" = "Regional holidays update weekly and work offline. Dates you edit stay as you set them. Pick a regional calendar or duplicate one to edit it. ⌘-click several dates or ⇧-click a range, then mark them as workdays or days off. iCloud sync includes calendars and each account’s weekend setting.";
+"notes.keychain" = "If macOS needs permission to read your API keys, click Authorize Keychain at the bottom of the panel. You won’t get a prompt at launch.";
+
+"数据来源" = "Source";
+"上次更新" = "Last updated";
+"手动更新" = "Update now";
+"内置规则" = "Built-in rules";
+"澳门政府" = "Macao Government";
+"无需更新" = "Not required";
+"使用内置数据" = "Built-in calendar";
+"暂无记录" = "No record";
+"已更新" = "Updated";
+"更新失败，已保留原数据" = "Update failed. Previous data kept.";

@@ -23,13 +23,29 @@ final class UsageStore: ObservableObject {
     @Published private(set) var apiAccounts: [APIAccount] = []
     @Published private(set) var apiAccountStates: [UUID: ProviderDisplayState] = [:]
     @Published private(set) var apiAccountConfigurationError: String?
+    @Published private(set) var isAuthorizingAPIKeychain = false
     @Published private(set) var isRefreshing = false
     @Published private(set) var lastUpdated: Date?
     @Published private(set) var simulationCategory: SubscriptionCategory?
     @Published private(set) var isCloudSyncEnabled: Bool
     @Published private(set) var cloudSyncStatus: CloudSyncStatus
-    @Published private(set) var menuBarPresentationMode: UsagePresentationMode
+    @Published var menuBar: MenuBarPreferences {
+        didSet { if menuBar != oldValue { menuBar.save(to: defaults) } }
+    }
     @Published private(set) var widgetSyncError: String?
+
+    @Published private(set) var holidayCache = HolidayCache.load()
+    @Published private(set) var refreshingHolidays = false
+    var activeSchedule: WorkSchedule { weekends.rule.applying(holidayCache) }
+
+    @Published var weekends: WeekendPreferences {
+        didSet {
+            guard weekends != oldValue else { return }
+            if !isSimulationMode { weekends.save(to: defaults) }
+            if !applyingCloudPreferences { scheduleCloudSync([]) }
+            publishSharedSnapshot()
+        }
+    }
 
     private let defaults: UserDefaults
     private let codex = CodexProvider()
@@ -42,6 +58,7 @@ final class UsageStore: ObservableObject {
     private let deepseek = DeepSeekProvider()
     private let apiAccountProvider = APIAccountProvider()
     private var apiKeys = APIAccountCredentialCache()
+    private var applyingCloudPreferences = false
     private let cloudSync = CloudUsageSyncService()
     private var refreshLoop: Task<Void, Never>?
     private var cloudSyncTask: Task<Void, Never>?
@@ -49,21 +66,19 @@ final class UsageStore: ObservableObject {
     private let cursorIndividualLimitKey = "cursor.onDemand.personalLimitCents.v1"
     private let archivedProvidersKey = "providers.archived.v1"
     private let cloudSyncEnabledKey = "icloud.sync.enabled.v1"
-    private let menuBarPresentationModeKey = "presentation.menuBar.mode.v1"
 
     init(
         defaults: UserDefaults = .standard,
         simulationCategory: SubscriptionCategory? = SubscriptionSimulation.launchCategory()
     ) {
         self.defaults = defaults
+        self.weekends = WeekendPreferences(defaults: defaults)
         self.simulationCategory = simulationCategory
         let cloudSyncEnabled = simulationCategory == nil
             && defaults.bool(forKey: "icloud.sync.enabled.v1")
         self.isCloudSyncEnabled = cloudSyncEnabled
         self.cloudSyncStatus = cloudSyncEnabled ? .idle : .disabled
-        self.menuBarPresentationMode = UsagePresentationMode(
-            storedValue: defaults.string(forKey: "presentation.menuBar.mode.v1")
-        )
+        self.menuBar = MenuBarPreferences(defaults: defaults)
         self.widgetSyncError = nil
         self.archivedProviders = ProviderArchive.decode(
             defaults.stringArray(forKey: "providers.archived.v1") ?? []
@@ -101,9 +116,30 @@ final class UsageStore: ObservableObject {
         publishSharedSnapshot()
     }
 
+    @discardableResult
+    func refreshHolidays(manual: (region: WeekendRule, year: Int)? = nil) async -> Bool {
+        guard !refreshingHolidays, !isSimulationMode else { return false }
+        refreshingHolidays = true
+        defer { refreshingHolidays = false }
+        let started = Date()
+        let updated = await holidayCache.refreshed(now: started, manual: manual)
+        guard !Task.isCancelled else { return false }
+        let changed = updated.years != holidayCache.years
+        holidayCache = updated
+        if changed { publishSharedSnapshot() }
+        guard let manual else { return changed }
+        return updated.years[manual.region]?[manual.year]?.updatedAt == started
+    }
+
     func start() {
         guard simulationCategory == nil else { return }
         guard refreshLoop == nil else { return }
+        Task(priority: .utility) { [weak self] in
+            while !Task.isCancelled, self != nil {
+                await self?.refreshHolidays()
+                try? await Task.sleep(nanoseconds: 3600 * 1_000_000_000)
+            }
+        }
         isRefreshing = true
         refreshLoop = Task { [weak self] in
             guard let self else { return }
@@ -187,6 +223,7 @@ final class UsageStore: ObservableObject {
                 } catch {
                     let usageError = error as? UsageError
                     var state = self.apiAccountStates[account.id] ?? ProviderDisplayState()
+                    state.needsAPIKeychainAuthorization = (error as? KeychainAccess.ReadFailure)?.needsAuthorization == true
                     if usageError?.requiresSignIn == true { state.snapshot = nil }
                     state.errorMessage = (error as? LocalizedError)?.errorDescription ?? "用量查询失败，请检查接口地址和网络后重试"
                     state.isStale = state.snapshot != nil
@@ -294,12 +331,6 @@ final class UsageStore: ObservableObject {
         }
     }
 
-    func setMenuBarPresentationMode(_ mode: UsagePresentationMode) {
-        guard mode != menuBarPresentationMode else { return }
-        menuBarPresentationMode = mode
-        defaults.set(mode.rawValue, forKey: menuBarPresentationModeKey)
-    }
-
     var isSimulationMode: Bool {
         simulationCategory != nil
     }
@@ -356,6 +387,35 @@ final class UsageStore: ObservableObject {
         apiAccountStates[account.id] ?? ProviderDisplayState()
     }
 
+    var pendingAPIKeychainAccount: APIAccount? {
+        guard !isSimulationMode else { return nil }
+        return apiAccounts.first { apiAccountStates[$0.id]?.needsAPIKeychainAuthorization == true }
+    }
+
+    func authorizeAPIKeychain(_ account: APIAccount) async {
+        guard simulationCategory == nil, !isAuthorizingAPIKeychain else { return }
+        isAuthorizingAPIKeychain = true
+        defer { isAuthorizingAPIKeychain = false }
+        do {
+            let key = try await Task.detached(priority: .userInitiated) {
+                try APIAccountKeychain.readInteractively(for: account.id)
+            }.value
+            guard apiAccounts.contains(where: { $0.id == account.id && $0.revision == account.revision }) else { return }
+            // A single vault authorization also unlocks the other saved accounts.
+            apiKeys.allowRetry()
+            apiKeys.remember(key, for: account.id)
+            if isRefreshing { refreshAfterCurrent = true }
+            else { await refresh() }
+        } catch {
+            guard apiAccounts.contains(where: { $0.id == account.id && $0.revision == account.revision }) else { return }
+            var state = apiState(for: account)
+            state.needsAPIKeychainAuthorization = (error as? KeychainAccess.ReadFailure)?.needsAuthorization == true
+            state.errorMessage = (error as? LocalizedError)?.errorDescription ?? "API 密钥读取失败"
+            state.isStale = state.snapshot != nil
+            apiAccountStates[account.id] = state
+        }
+    }
+
     func apiKey(for account: APIAccount, enteredKey: String) throws -> String {
         if !enteredKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             return try APIAccountKeychain.validated(enteredKey)
@@ -410,7 +470,11 @@ final class UsageStore: ObservableObject {
         defaults.set(data, forKey: APIAccount.storageKey)
         apiAccounts = accounts
         apiAccountStates.removeValue(forKey: account.id)
-        publishSharedSnapshot()
+        if weekends.excludedIDs.contains(account.displayID) {
+            weekends.setExcluded(false, for: account.displayID)
+        } else {
+            publishSharedSnapshot()
+        }
     }
 
     func toggleAPIMenuBar(_ account: APIAccount) {
@@ -421,10 +485,6 @@ final class UsageStore: ObservableObject {
         defaults.set(data, forKey: APIAccount.storageKey)
         apiAccounts = accounts
         publishSharedSnapshot()
-    }
-
-    func apiRemainingText(for account: APIAccount) -> String {
-        apiState(for: account).menuBarSnapshot?.menuBarDisplayText ?? (isRefreshing ? "…" : "–")
     }
 
     func setCloudSyncEnabled(_ enabled: Bool) {
@@ -461,12 +521,19 @@ final class UsageStore: ObservableObject {
 
     private func scheduleCloudSync(_ snapshots: [ProviderSnapshot], additional: [CloudUsageSnapshot] = []) {
         let payloads = snapshots.map { CloudUsageSnapshot(snapshot: $0) } + additional
-        guard isCloudSyncEnabled, !payloads.isEmpty else { return }
+        guard isCloudSyncEnabled else { return }
         cloudSyncTask?.cancel()
         cloudSyncTask = Task { [weak self] in
             guard let self else { return }
             self.cloudSyncStatus = .syncing
             do {
+                let merged = try await self.cloudSync.syncCalendars(self.weekends)
+                try Task.checkCancellation()
+                if merged != self.weekends {
+                    self.applyingCloudPreferences = true
+                    self.weekends = merged
+                    self.applyingCloudPreferences = false
+                }
                 try await self.cloudSync.save(payloads)
                 guard !Task.isCancelled else { return }
                 self.cloudSyncStatus = .synced(Date())
@@ -482,45 +549,24 @@ final class UsageStore: ObservableObject {
         }
     }
 
-    func menuBarText(for providers: [ProviderKind]) -> String {
-        providers.map { provider in
-            let snapshot = state(for: provider).menuBarSnapshot
-            guard let metric = snapshot?.menuBarMetric else {
-                return isRefreshing
-                    ? L10n.format("menu.updating", provider.title)
-                    : L10n.format("menu.no_data", provider.title)
-            }
-            return L10n.format(
-                "menu.provider_available_metric",
-                provider.title,
-                L10n.userFacing(metric.title),
-                metric.menuBarRemainingText
-            )
-        }.joined(separator: " · ")
+    struct MenuBarEntry {
+        let isAPI: Bool
+        let provider: ProviderKind?
+        let value: String
+        let tooltip: String
     }
 
-    func remainingText(for provider: ProviderKind) -> String {
-        let state = state(for: provider)
-        if let metric = state.menuBarSnapshot?.menuBarMetric {
-            return metric.menuBarRemainingText
+    var menuBarEntries: [MenuBarEntry] {
+        guard menuBar.showsIcons || menuBar.showsValues else { return [] }
+        func entry(_ provider: ProviderKind?, _ state: ProviderDisplayState, isAPI: Bool) -> MenuBarEntry {
+            let metric = menuBar.value.metric(for: state.menuBarSnapshot)
+            let value = metric.map { menuBar.value.text(for: $0) } ?? (isRefreshing ? "…" : "–")
+            let label = metric.map { menuBar.value.showsUsed(for: $0) } == true ? "已使用" : "剩余"
+            let detail = metric == nil ? value : L10n.text(label) + " " + value
+            return MenuBarEntry(isAPI: isAPI, provider: provider, value: value, tooltip: detail)
         }
-        return isRefreshing ? "…" : "–"
-    }
-
-    var lowestRemainingText: String {
-        let percentages: [Double] = visibleMenuBarProviders.compactMap {
-            guard let metric = state(for: $0).menuBarSnapshot?.menuBarMetric, metric.showsProgress else { return nil }
-            return metric.remainingPercent
-        }
-        let accountPercentages = visibleAPIAccounts.compactMap { account -> Double? in
-            guard let metric = apiState(for: account).menuBarSnapshot?.menuBarMetric, metric.showsProgress else { return nil }
-            return metric.remainingPercent
-        }
-        if let minimum = (percentages + accountPercentages).min() {
-            if minimum > 0 && minimum < 1 { return "<1%" }
-            return "\(Int(minimum.rounded()))%"
-        }
-        return isRefreshing ? "…" : "–"
+        return visibleMenuBarProviders.map { entry($0, state(for: $0), isAPI: false) }
+            + visibleAPIAccounts.map { entry($0.preset.iconProvider, apiState(for: $0), isAPI: true) }
     }
 
     private func publishSharedSnapshot() {
@@ -552,7 +598,7 @@ final class UsageStore: ObservableObject {
                             snapshot: snapshot
                         ),
                         suggestedUsedPercent: metric.showsProgress
-                            ? metric.suggestedUsedPercent()
+                            ? metric.suggestedUsedPercent(excluding: weekends.rule(for: provider.id)?.applying(holidayCache))
                             : nil,
                         showsProgress: metric.showsProgress,
                         isPrimary: metric.id == primaryMetric?.id
@@ -599,7 +645,9 @@ final class UsageStore: ObservableObject {
                               remainingPercent: metric.showsProgress ? Int(metric.remainingPercent.rounded()) : nil,
                               deadlineText: metric.deadlineDescription(),
                               valueText: snapshot.flatMap { UsageMetricDisplayFormatter.valueText(metric, provider: $0.provider, snapshot: $0) },
-                              suggestedUsedPercent: nil, showsProgress: metric.showsProgress, isPrimary: metric.id == primary?.id)
+                              suggestedUsedPercent: metric.showsProgress ? weekends.rule(for: account.displayID).flatMap {
+                                  metric.suggestedUsedPercent(excluding: $0.applying(holidayCache))
+                              } : nil, showsProgress: metric.showsProgress, isPrimary: metric.id == primary?.id)
         }
         return SharedUsageProvider(id: account.displayID, title: account.name, planName: account.preset.title,
                                    metricTitle: primary.map { L10n.userFacing($0.title) },

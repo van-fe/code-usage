@@ -12,13 +12,25 @@ final class AppUpdateManager: ObservableObject {
     @Published private(set) var isStarted = false
     @Published private(set) var startupError: String?
 
-    let version: String
+    @Published private(set) var hasUnreadNotes: Bool
+    private let notes: ReleaseNotesHistory
+    var version: String { notes.version }
+
+    func markNotesViewed() {
+        guard hasUnreadNotes else { return }
+        notes.markViewed()
+        hasUnreadNotes = false
+    }
+
     var willShowUpdateUI: (() -> Void)?
     private let controller: SPUStandardUpdaterController
 
     init() {
-        version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString")
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString")
             as? String ?? "—"
+        let notes = ReleaseNotesHistory(version: version, defaults: .standard)
+        self.notes = notes
+        hasUnreadNotes = notes.isUnread
         controller = SPUStandardUpdaterController(
             startingUpdater: false,
             updaterDelegate: nil,

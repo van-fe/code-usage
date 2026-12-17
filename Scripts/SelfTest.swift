@@ -1,3 +1,5 @@
+import AppKit
+import CloudKit
 import Darwin
 import Foundation
 import Security
@@ -13,10 +15,14 @@ struct SelfTest {
         }
         try codexSelectsWeeklyWindow()
         try codexMapsWorkspaceLimits()
+        try menuBarFallsBackToCredits()
         usageErrorsIdentifySignInFailures()
         codexIdentifiesSignInFailures()
         providerArchiveRoundTripsKnownProviders()
         try cloudSnapshotContainsOnlyDisplayData()
+        try await calendarSyncRoundTrip()
+        try await holidayUpdates()
+        releaseNotesHistory()
         try sharedUsageSnapshotRoundTripsDisplayData()
         sharedUsageSnapshotResolvesLocalWidgetContainer()
         sharedUsageSnapshotMirrorsLocalWidgetAlongsideAppGroup()
@@ -66,6 +72,9 @@ struct SelfTest {
         deadlineDescriptionsUseMinutesBelowOneHour()
         deadlineHoverShowsPreciseTime()
         suggestedUsageTracksElapsedWindow()
+        providerIconsFitSameBox()
+        apiStatusBadgeHasTransparentLetters()
+        menuBarPreferencesRoundTrip()
         menuBarQuotasRespectAllProviderConstraints()
         try menuBarMapperFlagsAndBudgets()
         print("CodeUsage mapper tests passed")
@@ -239,13 +248,13 @@ struct SelfTest {
             catch FixtureError.denied { }
         }
         precondition(deniedReads == 1)
-        do { _ = try denied.read(for: second, allowInteraction: true); preconditionFailure("Denied access retried") }
-        catch FixtureError.denied { }
-        precondition(deniedReads == 1)
+        check(try denied.read(for: second, allowInteraction: true) == "sk-admin-fixture-second")
+        check(try denied.read(for: second) == "sk-admin-fixture-second")
+        precondition(deniedReads == 2)
 
         var startupReads = 0
         let startup = APIKeyVault(load: { interactive in
-            precondition(interactive); startupReads += 1; return data
+            precondition(!interactive); startupReads += 1; return data
         }, write: { _, _ in preconditionFailure("Unexpected write") },
            legacyRead: { _, _ in preconditionFailure("Unexpected legacy read") }, legacyDelete: { _ in })
         let initial = startup.readAtStartup([second])
@@ -257,13 +266,55 @@ struct SelfTest {
         precondition(startupReads == 1)
         var canceledReads = 0
         let canceled = APIKeyVault(load: { interactive in
-            precondition(interactive); canceledReads += 1; throw FixtureError.denied
+            precondition(!interactive); canceledReads += 1; throw FixtureError.denied
         }, write: { _, _ in preconditionFailure("Unexpected write") },
            legacyRead: { _, _ in preconditionFailure("Unexpected legacy read") }, legacyDelete: { _ in })
         _ = canceled.readAtStartup([first, second])
         _ = canceled.readAtStartup([first, second])
         precondition(canceledReads == 1)
 
+
+        precondition(!KeychainAccess.ReadFailure(status: errSecNotAvailable).needsAuthorization)
+        precondition(!KeychainAccess.ReadFailure(status: errSecItemNotFound).needsAuthorization)
+        precondition(KeychainAccess.ReadFailure(status: errSecUserCanceled).needsAuthorization)
+        precondition(KeychainAccess.ReadFailure(status: errSecAuthFailed).needsAuthorization)
+        var interactions: [Bool] = []
+        let protected = APIKeyVault(load: { interactive in
+            interactions.append(interactive)
+            guard interactive, interactions.count > 2 else {
+                throw KeychainAccess.ReadFailure(status: interactive ? errSecUserCanceled : errSecInteractionNotAllowed)
+            }
+            return data
+        }, write: { _, _ in preconditionFailure("Unexpected write") },
+           legacyRead: { _, _ in preconditionFailure("Unexpected legacy read") }, legacyDelete: { _ in })
+        var cache = APIAccountCredentialCache()
+        cache.loadAtStartup([second], load: protected.readAtStartup)
+        for _ in 0..<3 {
+            do { _ = try cache.read(for: second) { try protected.read(for: $0) }; preconditionFailure() }
+            catch let failure as KeychainAccess.ReadFailure { precondition(failure.needsAuthorization) }
+        }
+        do { _ = try protected.read(for: second, allowInteraction: true); preconditionFailure() }
+        catch is KeychainAccess.ReadFailure {}
+        _ = protected.readAtStartup([second])
+        precondition(interactions == [false, true])
+        check(try protected.read(for: second, allowInteraction: true) == "sk-admin-fixture-second")
+        cache.allowRetry()
+        check(try cache.read(for: second) { try protected.read(for: $0) } == "sk-admin-fixture-second")
+        precondition(interactions == [false, true, true])
+
+        var legacyInteractions: [Bool] = []
+        let protectedLegacy = APIKeyVault(load: { _ in nil }, write: { _, interactive in
+            precondition(interactive)
+        }, legacyRead: { _, interactive in
+            legacyInteractions.append(interactive)
+            guard interactive else { throw KeychainAccess.ReadFailure(status: errSecInteractionNotAllowed) }
+            return "fixture-legacy"
+        }, legacyDelete: { _ in })
+        _ = protectedLegacy.readAtStartup([first])
+        _ = protectedLegacy.readAtStartup([first])
+        check(try protectedLegacy.read(for: first, allowInteraction: true) == "fixture-legacy")
+        check(try protectedLegacy.read(for: first) == "fixture-legacy")
+        precondition(legacyInteractions == [false, true])
 
         var removedOnFailure = false
         var migrationReads = 0
@@ -341,9 +392,10 @@ struct SelfTest {
         var loads = 0, writes = 0, legacyReads = 0
         var removed = Set<UUID>()
         func makeVault() -> APIKeyVault {
-            APIKeyVault(load: { _ in loads += 1; return stored }, write: { data, _ in
+            APIKeyVault(load: { interactive in precondition(!interactive); loads += 1; return stored }, write: { data, interactive in
+                precondition(!interactive)
                 writes += 1; stored = data
-            }, legacyRead: { id, _ in legacyReads += 1; return "fixture-\(id.uuidString)" },
+            }, legacyRead: { id, interactive in precondition(!interactive); legacyReads += 1; return "fixture-\(id.uuidString)" },
             legacyDelete: { removed.insert($0) })
         }
         let vault = makeVault()
@@ -908,6 +960,45 @@ struct SelfTest {
             preconditionFailure("Expected workspace credits quantity")
         }
         precondition(balance == 1200.5)
+    }
+
+    private static func menuBarFallsBackToCredits() throws {
+        var bucket: [String: Any] = [
+            "primary": ["usedPercent": 100, "windowDurationMins": 300],
+            "secondary": ["usedPercent": 33, "windowDurationMins": 10_080],
+            "individualLimit": ["limit": 12_500, "used": 746.63, "remainingPercent": 94]
+        ]
+        func codex() throws -> ProviderSnapshot {
+            try CodexProvider.map(["result": ["rateLimits": bucket]])
+        }
+        func checkBalance(_ snapshot: ProviderSnapshot, _ amount: Double) {
+            for mode in [MenuBarValue.remaining, .used] {
+                guard let metric = mode.metric(for: snapshot) else { preconditionFailure() }
+                precondition(!metric.showsProgress && abs((metric.remainingAmount ?? -1) - amount) < 0.00001)
+                let number = (mode == .used ? 746.63 : amount).formatted(.number.locale(L10n.locale).precision(.fractionLength(0...2)))
+                precondition(mode.text(for: metric) == number)
+                precondition(metric.usedQuantity == 746.63)
+            }
+        }
+        try checkBalance(codex(), 11_753.37)
+        bucket["credits"] = ["hasCredits": true, "balance": "25000"]
+        try checkBalance(codex(), 11_753.37)
+        bucket["credits"] = ["hasCredits": true, "balance": "120.5"]
+        try checkBalance(codex(), 120.5)
+        bucket["primary"] = ["usedPercent": 100, "windowDurationMins": 10_080]
+        bucket["secondary"] = ["usedPercent": 33, "windowDurationMins": 300]
+        try checkBalance(codex(), 120.5)
+        bucket["credits"] = ["hasCredits": true, "balance": "0"]
+        let empty = try codex()
+        precondition(empty.menuBarDisplayText == "0%")
+        bucket.removeValue(forKey: "credits")
+        bucket["spendControlReached"] = true
+        let blocked = try codex()
+        precondition(blocked.menuBarDisplayText == "0%")
+        bucket["spendControlReached"] = false
+        bucket["primary"] = ["usedPercent": 40, "windowDurationMins": 10_080]
+        let restored = try codex()
+        precondition(restored.menuBarDisplayText == "60%")
     }
 
     private static func usageErrorsIdentifySignInFailures() {
@@ -1944,6 +2035,81 @@ struct SelfTest {
         precondition(unknown.deadlineHelp(at: now) == nil)
     }
 
+    private static func providerIconsFitSameBox() {
+        let assets = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Assets")
+        for provider in ProviderKind.allCases {
+            let url = assets.appendingPathComponent("provider-\(provider.rawValue).svg")
+            guard let image = ProviderIconMetrics.icon(at: url) else { preconditionFailure(url.path) }
+            precondition(image.isTemplate && image.size.width == image.size.height)
+            guard let bounds = ProviderIconMetrics.visibleBounds(of: image, in: CGRect(origin: .zero, size: image.size))
+            else { preconditionFailure("Empty icon: \(provider.rawValue)") }
+            precondition(abs(max(bounds.width, bounds.height) - 80) <= 0.5)
+            precondition(abs(bounds.midX - 50) <= 0.5 && abs(bounds.midY - 50) <= 0.5)
+        }
+    }
+
+    private static func apiStatusBadgeHasTransparentLetters() {
+        for width in [13, 20] {
+            let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: width * 2, pixelsHigh: 40,
+                bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 32)!
+            let context = NSGraphicsContext(bitmapImageRep: bitmap)!
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = context
+            context.cgContext.scaleBy(x: 2, y: 2)
+            let frame = CGRect(x: 0, y: 0, width: width, height: 20)
+            context.cgContext.clear(frame)
+            APIStatusIcon.draw(nil, in: frame)
+            NSGraphicsContext.restoreGraphicsState()
+            let pixels = bitmap.bitmapData!
+            let center = (width - 10)..<(width + 10)
+            let alpha = (29..<36).flatMap { row in
+                center.map { pixels[row * bitmap.bytesPerRow + $0 * 4 + 3] }
+            }
+            precondition(alpha.contains { $0 < 32 } && alpha.contains { $0 > 220 })
+            precondition(pixels[20 * bitmap.bytesPerRow + width * 4 + 3] == 0)
+        }
+    }
+
+    private static func menuBarPreferencesRoundTrip() {
+        let suite = "MenuBarTests." + UUID().uuidString
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set("full", forKey: "presentation.menuBar.mode.v1")
+        var prefs = MenuBarPreferences(defaults: defaults)
+        precondition(prefs.showsLogo && prefs.showsIcons && prefs.showsValues && prefs.value == .remaining)
+        for flags in 0..<8 {
+            prefs.showsLogo = flags & 1 != 0
+            prefs.showsIcons = flags & 2 != 0
+            prefs.showsValues = flags & 4 != 0
+            for value in [MenuBarValue.used, .remaining] {
+                prefs.value = value
+                prefs.save(to: defaults)
+                let restored = MenuBarPreferences(defaults: defaults)
+                precondition(restored == prefs)
+                let expectedSize: CGFloat = prefs.showsIcons ? (prefs.showsLogo ? 13 : 20) : 0
+                precondition(restored.toolIconSize == expectedSize)
+            }
+        }
+        let quotas = [0.3, 35, 83].map {
+            UsageMetric(id: "week", title: "Week", usedPercent: $0, deadlineAt: nil)
+        }
+        let balance = UsageMetric(id: "wallet", title: "Wallet", usedPercent: 0, deadlineAt: nil,
+                                  value: .quantity(used: nil, limit: nil, remaining: 20, unit: "USD"),
+                                  showsProgress: false)
+        precondition(MenuBarValue.used.text(for: quotas[0]) == "<1%")
+        precondition(MenuBarValue.used.text(for: quotas[1]) == "35%")
+        precondition(MenuBarValue.remaining.text(for: quotas[1]) == "65%")
+        precondition(MenuBarValue.used.text(for: balance) == balance.menuBarRemainingText)
+        let budget = UsageMetric(id: "cycle_allowance", title: "Budget", usedPercent: 20, deadlineAt: nil,
+                                 value: .quantity(used: 20, limit: 100, remaining: 80, unit: "USD"))
+        let snapshot = ProviderSnapshot(provider: .deepseek, planName: nil, metrics: [budget],
+                                        fetchedAt: Date(), note: nil, menuBarMetrics: [balance])
+        precondition(MenuBarValue.remaining.metric(for: snapshot)?.remainingPercent == 20)
+        precondition(MenuBarValue.used.metric(for: snapshot)?.clampedPercent == 20)
+    }
+
     private static func menuBarMapperFlagsAndBudgets() throws {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         let codex = try CodexProvider.map(["result": ["rateLimits": [
@@ -2022,7 +2188,7 @@ struct SelfTest {
             check(provider, [quota(first, 20), quota(second, 95)], "5%")
             check(provider, [quota(first, 99.6)], "<1%")
         }
-        check(.codex, [quota("weekly", 100), balance("workspace_credits", 12)], "12 credits")
+        check(.codex, [quota("weekly", 100), balance("workspace_credits", 12)], "12")
         check(.codex, [quota("weekly", 100), quota("individual_limit", 100), balance("workspace_credits", 12)], "0%")
         check(.codex, [quota("weekly", 1), balance("workspace_credits", 12)], "0%", blocked: true)
 
@@ -2043,11 +2209,27 @@ struct SelfTest {
         let addOn = quota("add_on", 20,
             value: .quantity(used: 10, limit: 50, remaining: nil, unit: "credits"))
         check(.kiro, [exhaustedCredits], "0%")
-        check(.kiro, [exhaustedCredits, addOn], "40 credits")
-        check(.kiro, [exhaustedCredits, balance("bonus", 25)], "25 credits")
-        check(.qoder, [exhaustedIncluded, addOn], "40 credits")
+        check(.kiro, [exhaustedCredits, addOn], "40")
+        check(.kiro, [exhaustedCredits, balance("bonus", 25)], "25")
+        check(.qoder, [exhaustedIncluded, addOn], "40")
         check(.qoder, [exhaustedIncluded, quota("shared", 0, available: false)], "0%")
         check(.qoder, [addOn], "0%", blocked: true)
+        let flex = quota("add_on_credits", 25, value: .quantity(used: 10, limit: 40, remaining: 30, unit: "Credits"))
+        func checkUsed(_ provider: ProviderKind, _ metrics: [UsageMetric], _ expected: String) {
+            guard let metric = MenuBarValue.used.metric(for: snapshot(provider, metrics)) else { preconditionFailure() }
+            precondition(MenuBarValue.used.showsUsed(for: metric))
+            precondition(MenuBarValue.used.text(for: metric) == expected)
+        }
+        let bonus = quota("bonus", 50, value: .quantity(used: nil, limit: 50, remaining: 25, unit: "credits"))
+        checkUsed(.codex, [quota("weekly", 100), balance("workspace_credits", 12)], "–")
+        checkUsed(.devin, [quota("daily", 100), flex], "10")
+        checkUsed(.kiro, [exhaustedCredits, addOn, bonus], "35")
+        checkUsed(.qoder, [exhaustedIncluded, addOn, balance("shared", 15)], "–")
+        checkUsed(.qoder, [exhaustedIncluded, addOn], "10")
+        check(.devin, [quota("daily", 100), flex], "30")
+        check(.devin, [quota("daily", 10), flex], "90%")
+        check(.kiro, [quota("credits", 100), addOn, balance("bonus", 25)], "65")
+        check(.qoder, [quota("included", 100), addOn, balance("shared", 15)], "55")
         check(.devin, [quota("daily", 100), quota("weekly", 10), balance("overage_balance", 12, unit: "USD")], "$12")
         check(.devin, [quota("daily", 100), quota("weekly", 10), balance("overage_balance", 0, unit: "USD")], "0%")
 
@@ -2067,6 +2249,250 @@ struct SelfTest {
         precondition(ProviderDisplayState(snapshot: ready, isStale: true).menuBarSnapshot == nil)
         precondition(ProviderDisplayState(snapshot: ready, requiresSignIn: true).menuBarSnapshot == nil)
         precondition(ProviderDisplayState(snapshot: ready, errorMessage: "失败").menuBarSnapshot == nil)
+    }
+
+    private actor CalendarDatabase: CalendarRecordStore {
+        private var records: [CKRecord.ID: CKRecord] = [:]
+        private var retry = true
+
+        func loadCalendarRecord(_ id: CKRecord.ID) throws -> CKRecord {
+            guard let record = records[id] else { throw CKError(.unknownItem) }
+            return record.copy() as! CKRecord
+        }
+
+        func saveCalendarRecord(_ record: CKRecord) throws {
+            if retry && record.recordID.recordName == "weekend-index-v1" {
+                retry = false
+                throw CKError(.serverRecordChanged)
+            }
+            records[record.recordID] = record
+        }
+    }
+
+    private static func calendarSyncRoundTrip() async throws {
+        let database = CalendarDatabase()
+        let service = CloudUsageSyncService()
+        let empty = WeekendPreferences(library: CalendarLibrary(), switches: [:])
+        var first = empty
+        var draft = first.library
+        draft.duplicate()
+        let id = draft.selectedID
+        draft.entries[id]?.name = "My calendar"
+        draft.entries[id]?.schedule.overrides[20260701] = false
+        first.library.apply(draft, original: empty.library)
+        first.setExcluded(true, for: "codex")
+        _ = try await service.syncCalendars(first, in: database)
+        var second = try await service.syncCalendars(empty, in: database)
+        precondition(second == first)
+        second.setExcluded(false, for: "codex", now: .distantFuture)
+        first.setExcluded(true, for: "cursor")
+        _ = try await service.syncCalendars(second, in: database)
+        first = try await service.syncCalendars(first, in: database)
+        precondition(first.excludedIDs == ["cursor"])
+        draft = first.library
+        draft.deleteCurrent()
+        first.library.apply(draft, original: first.library, now: .distantFuture)
+        _ = try await service.syncCalendars(first, in: database)
+        second = try await service.syncCalendars(second, in: database)
+        precondition(second == first && second.library.custom.isEmpty)
+    }
+
+    private static func releaseNotesHistory() {
+        let suite = "test.notes." + UUID().uuidString
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let first = ReleaseNotesHistory(version: "1.0.0", defaults: defaults)
+        precondition(first.isUnread)
+        first.markViewed()
+        precondition(!ReleaseNotesHistory(version: "1.0.0", defaults: defaults).isUnread)
+        precondition(ReleaseNotesHistory(version: "1.0.1", defaults: defaults).isUnread)
+    }
+
+    private static func holidayUpdates() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let file = dir.appendingPathComponent("holidays.json")
+        let now = ISO8601DateFormatter().date(from: "2026-06-10T00:00:00Z")!
+        let work = ISO8601DateFormatter().date(from: "2026-06-13T00:00:00Z")!
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let feed = HolidayCache.source(.cn, year: 2026)
+        var days = (1...20).map { String(format: "2026-10-%02d", $0) }
+        days.append("2026-06-10")
+        var entries: [[String: Any]] = days.map { ["date": $0, "name": "假日", "isOffDay": true] }
+        entries.append(["date": "2026-06-13", "name": "补班", "isOffDay": false])
+        let data = try JSONSerialization.data(withJSONObject: ["year": 2026, "days": entries])
+        let cache = await HolidayCache().refreshed(now: now, file: file) { url in
+            guard url == feed else { throw URLError(.notConnectedToInternet) }
+            return data
+        }
+        let saved = HolidayCache.load(from: file)
+        precondition(saved.years[.cn]?[2026]?.holidays.count == 21 && saved.years == cache.years)
+        precondition(saved.years[.tw] == nil && saved.years[.cn]?[2027] == nil)
+        let base = WorkSchedule(base: .cn)
+        var custom = base
+        custom.setWorkday(true, on: now, calendar: calendar)
+        custom.setWorkday(false, on: work, calendar: calendar)
+        precondition(base.applying(saved).dayKind(now, calendar: calendar) == .holiday("假日"))
+        precondition(base.applying(saved).dayKind(work, calendar: calendar) == .makeup)
+        var applied = custom.applying(saved)
+        precondition(applied.dayKind(now, calendar: calendar).isWorkday)
+        precondition(!applied.dayKind(work, calendar: calendar).isWorkday)
+        let decoded = try JSONDecoder().decode(WorkSchedule.self, from: JSONEncoder().encode(applied))
+        precondition(decoded == custom)
+        applied.setWorkday(nil, on: now, calendar: calendar)
+        precondition(applied.dayKind(now, calendar: calendar) == .holiday("假日"))
+        _ = await saved.refreshed(now: now.addingTimeInterval(3600), file: file) { _ in
+            preconditionFailure("Not due yet")
+        }
+        _ = await saved.refreshed(now: now.addingTimeInterval(86400), file: file) { url in
+            precondition(url != feed)
+            throw URLError(.notConnectedToInternet)
+        }
+        let stale = await saved.refreshed(now: now.addingTimeInterval(7 * 86400), file: file) { _ in Data("{}".utf8) }
+        precondition(stale.years == saved.years && HolidayCache.load(from: file).years == saved.years)
+        precondition(stale.years[.cn]?[2026]?.updatedAt == now)
+        let forcedAt = now.addingTimeInterval(90)
+        let manual = await saved.refreshed(now: forcedAt, file: file, manual: (.cn, 2026)) { url in
+            precondition(url == feed)
+            return data
+        }
+        precondition(manual.years[.cn]?[2026]?.updatedAt == forcedAt)
+        let offline = await manual.refreshed(now: forcedAt.addingTimeInterval(30), file: file, manual: (.cn, 2026)) { _ in
+            throw URLError(.notConnectedToInternet)
+        }
+        precondition(offline.years == manual.years && HolidayCache.load(from: file).years == manual.years)
+        precondition(custom.applying(offline).dayKind(now, calendar: calendar).isWorkday)
+        let legacy = try JSONDecoder().decode(HolidayYear.self, from: Data(#"{"holidays":{},"workdays":[]}"#.utf8))
+        precondition(legacy.updatedAt == nil)
+        let replacement = Data(String(decoding: data, as: UTF8.self).replacingOccurrences(of: "假日", with: "新假日").utf8)
+        let retry = await stale.refreshed(now: now.addingTimeInterval(7 * 86400 + 21600), file: file) { _ in replacement }
+        precondition(base.applying(retry).dayKind(now, calendar: calendar) == .holiday("新假日"))
+        precondition(custom.applying(retry).dayKind(now, calendar: calendar).isWorkday)
+        try Data("invalid".utf8).write(to: file)
+        precondition(HolidayCache.load(from: file).years.isEmpty)
+    }
+
+    private static func weekendUsage() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Shanghai")!
+        func day(_ month: Int, _ day: Int) -> Date {
+            calendar.date(from: DateComponents(year: 2026, month: month, day: day))!
+        }
+        let regions: [WeekendRule] = [.cn, .tw, .hk, .mo]
+        func working(_ date: Date) -> [WeekendRule] {
+            regions.filter { $0.isWorkday(date, calendar: calendar) }
+        }
+        precondition(WeekendRule.cn.dayKind(day(10, 10), calendar: calendar) == .makeup)
+        precondition(WeekendRule.cn.dayKind(day(10, 4), calendar: calendar) == .holiday("国庆节"))
+        precondition(WeekendRule.saturdaySunday.dayKind(day(10, 3), calendar: calendar) == .weekend)
+        precondition(WeekendRule.hk.dayKind(day(7, 1), calendar: calendar) == .holiday("香港特別行政區成立紀念日"))
+        precondition(working(day(10, 10)) == [.cn])
+        precondition(working(day(10, 9)) == [.cn, .hk, .mo])
+        precondition(working(day(7, 1)) == [.cn, .tw, .mo])
+        precondition(working(day(12, 21)) == [.cn, .tw, .hk])
+        precondition(working(day(4, 7)) == [.cn, .tw])
+        for rule in WeekendRule.allCases where rule != .saturdaySunday {
+            precondition(!rule.isWorkday(day(1, 1), calendar: calendar))
+        }
+        let week = UsageMetric(id: "week", title: "周额度", usedPercent: 35,
+                               deadlineAt: day(7, 8), windowDuration: 7 * 86400)
+        func suggestion(_ date: Date, rule: WeekendRule = .saturdaySunday) -> Double? {
+            week.suggestedUsedPercent(at: date, excluding: WorkSchedule(base: rule), calendar: calendar)
+        }
+        precondition(suggestion(day(7, 1), rule: .hk) == 0)
+        precondition(suggestion(day(7, 1), rule: .mo) == 20)
+        precondition(suggestion(day(7, 3)) == 60)
+        precondition(suggestion(day(7, 4)) == 60)
+        precondition(suggestion(day(7, 5)) == 60)
+        precondition(suggestion(day(7, 6)) == 80)
+        precondition(suggestion(day(7, 7)) == 100)
+        precondition(week.clampedPercent == 35)
+        precondition(WorkSchedule(base: .cn).suggestedPercent(from: day(10, 1), to: day(10, 8),
+                                                    at: day(10, 5), calendar: calendar) == nil)
+
+        var selection = CalendarDaySelection()
+        selection.select(day(6, 30), calendar: calendar)
+        selection.select(day(7, 3), calendar: calendar, additive: true)
+        selection.select(day(7, 5), calendar: calendar, additive: true)
+        selection.select(day(7, 3), calendar: calendar, additive: true)
+        precondition(selection.dates == [day(6, 30), day(7, 5)])
+        var batch = WorkSchedule(base: .hk)
+        batch.setWorkday(false, on: selection.dates, calendar: calendar)
+        precondition(batch.overrides == [20260630: false, 20260705: false])
+        batch.setWorkday(true, on: selection.dates, calendar: calendar)
+        precondition(batch.dayKind(day(7, 5), calendar: calendar) == .makeup)
+        precondition(batch.overrides == [20260630: true, 20260705: true])
+        batch.setWorkday(nil, on: selection.dates, calendar: calendar)
+        precondition(batch.overrides.isEmpty)
+        selection.select(day(7, 2), calendar: calendar)
+        selection.select(day(6, 29), calendar: calendar, range: true)
+        precondition(selection.dates == [day(6, 29), day(6, 30), day(7, 1), day(7, 2)])
+        selection.select(day(7, 4), calendar: calendar, additive: true, range: true)
+        precondition(selection.dates.count == 6)
+        selection.select(day(7, 1), calendar: calendar)
+        selection.select(day(7, 1), calendar: calendar, additive: true)
+        precondition(selection.dates.isEmpty)
+
+        let suite = "CodeUsageTests." + UUID().uuidString
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var prefs = WeekendPreferences(defaults: defaults)
+        precondition(prefs.rule.base == .saturdaySunday && prefs.excludedIDs.isEmpty)
+        prefs.library.selectedID = WeekendRule.mo.rawValue
+        prefs.setExcluded(true, for: "codex")
+        var draft = prefs.library
+        draft.duplicate()
+        let first = draft.selectedID
+        draft.entries[first]?.name = "  Team A "
+        draft.entries[first]?.schedule.setWorkday(true, on: day(12, 21), calendar: calendar)
+        draft.entries[first]?.schedule.setWorkday(false, on: day(7, 1), calendar: calendar)
+        precondition(draft.schedule.dayKind(day(12, 21), calendar: calendar).isWorkday)
+        precondition(!draft.schedule.dayKind(day(7, 1), calendar: calendar).isWorkday)
+        precondition(week.suggestedUsedPercent(at: day(7, 2), excluding: draft.schedule, calendar: calendar) == 25)
+        draft.duplicate()
+        let second = draft.selectedID
+        precondition(second != first && draft.schedule == draft.entries[first]?.schedule)
+        draft.entries[second]?.schedule.setWorkday(nil, on: day(7, 1), calendar: calendar)
+        precondition(draft.schedule.dayKind(day(7, 1), calendar: calendar).isWorkday)
+        precondition(draft.schedule != draft.entries[first]?.schedule)
+        prefs.library.apply(draft, original: prefs.library, now: day(1, 1))
+        prefs.save(to: defaults)
+        let restored = WeekendPreferences(defaults: defaults)
+        precondition(restored == prefs && restored.library.entries[first]?.name == "Team A")
+        precondition(restored.rule(for: "codex")?.base == .mo && restored.rule(for: "claude") == nil)
+
+        // The next save in the same dialog can undo the first without
+        // overwriting an unrelated calendar updated by another device.
+        var saved = restored.library
+        var next = saved
+        next.selectedID = first
+        next.entries[first]?.schedule.setWorkday(true, on: day(7, 1), calendar: calendar)
+        saved.apply(next, original: restored.library, now: day(1, 2))
+        let baseline = saved
+        next = baseline
+        next.selectedID = second
+        next.entries[first]?.schedule.setWorkday(false, on: day(7, 1), calendar: calendar)
+        saved.entries[second]?.name = "Remote edit"
+        saved.apply(next, original: baseline, now: day(1, 3))
+        precondition(saved.selectedID == second && saved.entries[second]?.name == "Remote edit")
+        precondition(saved.entries[first]?.schedule == restored.library.entries[first]?.schedule)
+
+        var other = restored
+        other.setExcluded(true, for: "claude")
+        other.setExcluded(false, for: "codex", now: Date.distantFuture)
+        draft = other.library
+        draft.deleteCurrent()
+        other.library.apply(draft, original: other.library, now: day(1, 2))
+        prefs.library.entries[first]?.name = "Team B"
+        prefs.library.entries[first]?.modified = day(1, 3)
+        prefs.merge(other)
+        other.merge(prefs)
+        precondition(prefs == other && prefs.excludedIDs == ["claude"])
+        precondition(prefs.library.custom.map(\.name) == ["Team B"])
+        precondition(prefs.library.selectedID == WeekendRule.mo.rawValue)
+        prefs.merge(restored)
+        precondition(prefs == other)
     }
 
     private static func suggestedUsageTracksElapsedWindow() {
@@ -2110,6 +2536,9 @@ struct SelfTest {
             windowDuration: 5 * 60 * 60
         )
         precondition(session.suggestedUsedPercent(at: now) == 20)
+
+        precondition(session.suggestedUsedPercent(at: now, excluding: WorkSchedule(base: .cn)) == 20)
+        weekendUsage()
 
         let dstMonth = UsageMetric(
             id: "total",

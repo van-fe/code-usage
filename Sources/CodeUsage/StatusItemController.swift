@@ -33,7 +33,9 @@ final class CodeUsageAppDelegate: NSObject, NSApplicationDelegate {
         panel.animationBehavior = .none
         return panel
     }()
-    private var apiAccountWindow: APIAccountWindowController?
+    private var apiAccountWindow: SettingsWindowController?
+    private var notesWindow: SettingsWindowController?
+    private var weekendWindow: SettingsWindowController?
     private var statusItem: NSStatusItem?
     private var storeCancellable: AnyCancellable?
     private var localizationCancellable: AnyCancellable?
@@ -59,6 +61,8 @@ final class CodeUsageAppDelegate: NSObject, NSApplicationDelegate {
                 launchAtLogin: launchAtLogin,
                 appUpdates: appUpdates,
                 localization: localization,
+                showReleaseNotes: { [weak self] in self?.openReleaseNotes() },
+                editWeekendRule: { [weak self] in self?.openWeekendEditor() },
                 editAPIAccount: { [weak self] account in self?.openAPIAccountEditor(account) }
             )
         )
@@ -167,9 +171,38 @@ final class CodeUsageAppDelegate: NSObject, NSApplicationDelegate {
     private func openAPIAccountEditor(_ account: APIAccount?) {
         hidePanel()
         if let existing = apiAccountWindow { existing.present(); return }
-        let controller = APIAccountWindowController(store: store, account: account, locale: localization.language.locale)
+        let title = L10n.text(account == nil ? "添加 API 账户" : "编辑 API 账户")
+        let controller = SettingsWindowController(title: title, locale: localization.language.locale) { close in
+            APIAccountEditorView(store: store, account: account, close: close)
+        }
         apiAccountWindow = controller
         controller.onClose = { [weak self] in self?.apiAccountWindow = nil }
+        controller.present()
+    }
+
+    private func openReleaseNotes() {
+        hidePanel()
+        if let existing = notesWindow { existing.present(); return }
+        let controller = SettingsWindowController(title: L10n.text("更新说明"), locale: localization.language.locale) { close in
+            ReleaseNotesView(version: appUpdates.version, close: close)
+                .onAppear { [appUpdates] in appUpdates.markNotesViewed() }
+        }
+        notesWindow = controller
+        controller.onClose = { [weak self] in self?.notesWindow = nil }
+        controller.present()
+    }
+
+    private func openWeekendEditor() {
+        hidePanel()
+        if let existing = weekendWindow { existing.present(); return }
+        let controller = SettingsWindowController(title: L10n.text("周末定义"), locale: localization.language.locale) { close in
+            WeekendEditor(store: store, save: { [store] draft, baseline in
+                store.weekends.library.apply(draft, original: baseline)
+                return store.weekends.library
+            }, close: close)
+        }
+        weekendWindow = controller
+        controller.onClose = { [weak self] in self?.weekendWindow = nil }
         controller.present()
     }
 
@@ -214,9 +247,10 @@ final class CodeUsageAppDelegate: NSObject, NSApplicationDelegate {
 
     private func updateStatusItem() {
         guard let item = statusItem, let button = item.button else { return }
-        let image = makeStatusImage()
-        button.image = image
-        button.toolTip = statusToolTip
+        let entries = store.menuBarEntries
+        button.image = makeStatusImage(entries)
+        let detail = entries.map(\.tooltip).joined(separator: " · ")
+        button.toolTip = detail.isEmpty ? L10n.text("打开 CodeUsage") : L10n.format("menu.tooltip", detail)
         item.length = NSStatusItem.variableLength
         button.invalidateIntrinsicContentSize()
         if panel.isVisible {
@@ -353,77 +387,55 @@ final class CodeUsageAppDelegate: NSObject, NSApplicationDelegate {
         return buttonScreenRect.contains(eventScreenPoint)
     }
 
-    private var statusToolTip: String {
-        let providers = store.visibleMenuBarProviders
-        let api = store.visibleAPIAccounts.map { $0.name + " " + store.apiRemainingText(for: $0) }
-        let detail = ([store.menuBarText(for: providers)] + api).filter { !$0.isEmpty }.joined(separator: " · ")
-        guard !detail.isEmpty else { return L10n.text("打开 CodeUsage") }
-        return L10n.format("menu.tooltip", detail)
-    }
-
-    private func makeStatusImage() -> NSImage {
-        let providers = store.visibleMenuBarProviders
-        if store.menuBarPresentationMode == .brief {
-            return makeBriefStatusImage(hasVisibleProviders: !providers.isEmpty || !store.visibleAPIAccounts.isEmpty)
+    private func makeStatusImage(_ entries: [UsageStore.MenuBarEntry]) -> NSImage {
+        let preferences = store.menuBar
+        if entries.isEmpty {
+            // Keep the menu accessible even when every tool and the app logo are hidden.
+            return (preferences.showsLogo ? appLogoImage(size: 20) : nil)
+                ?? NSImage(systemSymbolName: "gearshape", accessibilityDescription: L10n.text("打开 CodeUsage"))!
         }
-
         let height: CGFloat = 20
         let appLogoSize: CGFloat = 20
-        let providerLogoSize: CGFloat = 13
+        let providerLogoSize = preferences.toolIconSize
         let groupSpacing: CGFloat = 7
-        let valueSpacing: CGFloat = 3
+        let valueSpacing: CGFloat = preferences.showsIcons && preferences.showsValues ? 3 : 0
         let font = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)
         let attributes: [NSAttributedString.Key: Any] = [
             .font: font,
             .foregroundColor: NSColor.black
         ]
 
-        let entries: [(title: String, provider: ProviderKind?, value: String)] = providers.map {
-            ($0.title, $0, store.remainingText(for: $0))
-        } + store.visibleAPIAccounts.map {
-            ($0.name, $0.preset.iconProvider, store.apiRemainingText(for: $0))
-        }
-        let values = entries.map { entry in
-            store.menuBarPresentationMode == .full ? "\(entry.title) \(entry.value)" : entry.value
-        }
-        let valueSizes = values.map {
-            ($0 as NSString).size(withAttributes: attributes)
+        let valueSizes: [NSSize] = entries.map {
+            preferences.showsValues ? ($0.value as NSString).size(withAttributes: attributes) : .zero
         }
         let providerWidths = valueSizes.map {
             providerLogoSize + valueSpacing + ceil($0.width)
         }
-        let contentWidth = appLogoSize + providerWidths.reduce(0) {
-            $0 + groupSpacing + $1
-        }
-        let width = contentWidth
+        let leadingWidth = preferences.showsLogo ? appLogoSize + groupSpacing : 0
+        let width = leadingWidth + providerWidths.reduce(0, +) + CGFloat(entries.count - 1) * groupSpacing
 
         let image = NSImage(size: NSSize(width: ceil(width), height: height))
         image.lockFocus()
         NSColor.black.set()
 
-        var x: CGFloat = 0
-        draw(
-            appLogoImage(size: appLogoSize),
-            atX: x,
-            size: appLogoSize,
-            canvasHeight: height
-        )
-        x += appLogoSize
-
+        if preferences.showsLogo {
+            draw(appLogoImage(size: appLogoSize), atX: 0, size: appLogoSize, canvasHeight: height)
+        }
+        var x = leadingWidth
         for (index, entry) in entries.enumerated() {
-            x += groupSpacing
-            let logoDrawSize = providerLogoSize * (entry.provider.map { ProviderIconMetrics.visualScale(for: $0) } ?? 1)
-            let logo = entry.provider.flatMap { providerLogoImage($0, size: providerLogoSize) }
-                ?? NSImage(systemSymbolName: "key.horizontal", accessibilityDescription: entry.title)
-            draw(
-                logo,
-                atX: x - (logoDrawSize - providerLogoSize) / 2,
-                size: logoDrawSize,
-                canvasHeight: height
-            )
-            x += providerLogoSize + valueSpacing
-
-            let value = values[index] as NSString
+            if index > 0 { x += groupSpacing }
+            if preferences.showsIcons {
+                let logo = entry.provider.flatMap { providerLogoImage($0, size: providerLogoSize) }
+                    ?? NSImage(systemSymbolName: "key.horizontal", accessibilityDescription: nil)
+                if entry.isAPI {
+                    APIStatusIcon.draw(logo, in: CGRect(x: x, y: 0, width: providerLogoSize, height: height))
+                } else {
+                    draw(logo, atX: x, size: providerLogoSize, canvasHeight: height)
+                }
+                x += providerLogoSize + valueSpacing
+            }
+            guard preferences.showsValues else { continue }
+            let value = entry.value as NSString
             let valueSize = valueSizes[index]
             value.draw(
                 at: NSPoint(
@@ -435,39 +447,6 @@ final class CodeUsageAppDelegate: NSObject, NSApplicationDelegate {
             x += ceil(valueSize.width)
         }
 
-        image.unlockFocus()
-        image.isTemplate = true
-        return image
-    }
-
-    private func makeBriefStatusImage(hasVisibleProviders: Bool) -> NSImage {
-        let height: CGFloat = 20
-        let logoSize: CGFloat = 20
-        let spacing: CGFloat = 5
-        let value = store.lowestRemainingText as NSString
-        let attributes: [NSAttributedString.Key: Any] = [
-            .font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .semibold),
-            .foregroundColor: NSColor.black
-        ]
-        let valueSize = value.size(withAttributes: attributes)
-        let width = logoSize + (hasVisibleProviders ? spacing + ceil(valueSize.width) : 0)
-        let image = NSImage(size: NSSize(width: ceil(width), height: height))
-        image.lockFocus()
-        draw(
-            appLogoImage(size: logoSize),
-            atX: 0,
-            size: logoSize,
-            canvasHeight: height
-        )
-        if hasVisibleProviders {
-            value.draw(
-                at: NSPoint(
-                    x: logoSize + spacing,
-                    y: floor((height - valueSize.height) / 2) - 1
-                ),
-                withAttributes: attributes
-            )
-        }
         image.unlockFocus()
         image.isTemplate = true
         return image
@@ -493,8 +472,7 @@ final class CodeUsageAppDelegate: NSObject, NSApplicationDelegate {
     private func providerLogoImage(_ provider: ProviderKind, size: CGFloat) -> NSImage? {
         if let url = Bundle.main.resourceURL?
             .appendingPathComponent("provider-\(provider.rawValue).svg"),
-           let image = NSImage(contentsOf: url) {
-            image.size = NSSize(width: size, height: size)
+           let image = ProviderIconMetrics.icon(at: url) {
             return image
         }
 
@@ -559,6 +537,8 @@ private struct StatusPanelRootView: View {
     @ObservedObject var launchAtLogin: LaunchAtLoginManager
     @ObservedObject var appUpdates: AppUpdateManager
     @ObservedObject var localization: LocalizationManager
+    let showReleaseNotes: () -> Void
+    let editWeekendRule: () -> Void
     let editAPIAccount: (APIAccount?) -> Void
 
     var body: some View {
@@ -567,6 +547,8 @@ private struct StatusPanelRootView: View {
             launchAtLogin: launchAtLogin,
             appUpdates: appUpdates,
             localization: localization,
+            showReleaseNotes: showReleaseNotes,
+            editWeekendRule: editWeekendRule,
             editAPIAccount: editAPIAccount
         )
             .environment(\.locale, localization.language.locale)

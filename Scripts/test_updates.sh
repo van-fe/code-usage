@@ -34,6 +34,7 @@ done
 swiftc -module-cache-path "$CACHE_DIR" -parse-as-library \
   -F "$FRAMEWORK_DIR" -framework Sparkle \
   -Xlinker -rpath -Xlinker @executable_path/../Frameworks \
+  "$PROJECT_DIR/Sources/CodeUsage/ReleaseNotesHistory.swift" \
   "$PROJECT_DIR/Sources/CodeUsage/Localization.swift" \
   "$PROJECT_DIR/Sources/CodeUsage/AppUpdateManager.swift" \
   "$PROJECT_DIR/Scripts/UpdateTest.swift" \

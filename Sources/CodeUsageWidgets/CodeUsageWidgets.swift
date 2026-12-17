@@ -770,11 +770,8 @@ private struct BundledTemplateIcon: View {
     }
 
     private var image: NSImage? {
-        guard let url = Bundle.main.resourceURL?.appendingPathComponent(fileName),
-              let image = NSImage(contentsOf: url) else { return nil }
-        image.size = NSSize(width: size, height: size)
-        image.isTemplate = true
-        return image
+        guard let url = Bundle.main.resourceURL?.appendingPathComponent(fileName) else { return nil }
+        return ProviderIconMetrics.icon(at: url)
     }
 }
 
