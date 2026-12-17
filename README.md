@@ -8,7 +8,7 @@ English | [简体中文](README.zh-CN.md)
 
 CodeUsage is a lightweight, native macOS menu bar app for Codex, Cursor, Claude Code, Antigravity (agy), Kiro, Qoder, Devin, and DeepSeek clients, plus configurable DeepSeek, OpenAI, OpenRouter, and custom API accounts.
 
-Project homepage: <https://github.com/van-fe/code-usage>
+[Download](https://github.com/van-fe/code-usage/releases/latest) · [Menu bar](#customize-the-menu-bar) · [Holidays](#set-holidays-and-make-up-days) · [Release notes](https://github.com/van-fe/code-usage/releases)
 
 > CodeUsage is an unofficial third-party tool and is not affiliated with or endorsed by OpenAI, Cursor, Anthropic, AWS, Kiro, Qoder, Cognition, or DeepSeek. All names and marks belong to their respective owners.
 
@@ -27,26 +27,45 @@ The screenshots below use illustrative usage figures and spending amounts.
   </tr>
 </table>
 
-## Features
+## Quick start
 
-- In Menu Bar Display, independently toggle the CodeUsage logo, tool icons and usage values. Show Remaining and Show Used apply to both percentages and credits.
-- Add one adaptive system widget to Notification Center on macOS 13+, or place it on the desktop on macOS 14+, and choose its small, medium, or large size.
-- Open a right-aligned panel from the menu bar while preserving the native selected state.
-- Refresh usage or open the corresponding app with one click; action buttons provide hover feedback.
-- Refresh automatically every five minutes; when a request fails, retain the most recent successful data and mark it as stale.
-- Add multiple API accounts with provider presets or a custom HTTPS endpoint, and store each key in macOS Keychain.
-- Configure an allowance limit and monthly reset day for every API account; view cycle progress, remaining allowance, and the next reset.
-- Distinguish Cursor's base plan allowance, personal spending, and team or organization totals; show Enterprise shared pools according to the service's billing mode.
-- Provide an isolated subscription simulation mode for checking free, personal, team, and enterprise layouts.
-- Launch automatically at login, with an option to disable it at any time from the bottom of the panel.
-- Check for app updates every six hours and automatically download verified updates. Install when quitting, or choose to install and relaunch immediately; both automatic checks and installation can be disabled in Settings.
-- In Weekend calendar, duplicate any calendar, rename it, and select dates to mark as workdays or days off. Enable Skip weekends for a model to calculate suggested usage for multi-day quotas using workdays.
-- Regional holidays for this year and next update weekly and stay available offline. Your edits take priority until you reset those dates to the original calendar.
-- What’s New disappears from the footer once you read it. Reopen it from Software Update at any time.
-- Turn on iCloud sync to share calendars and per-model weekend settings across Macs.
-- Open the CodeUsage project homepage from the GitHub button at the bottom of the panel.
-- Show a clear empty state and guidance when no supported tools are detected.
-- No telemetry; login tokens are not written to CodeUsage logs or usage snapshots.
+1. [Download the Universal DMG](https://github.com/van-fe/code-usage/releases/latest), drag CodeUsage into Applications and open it.
+2. Sign in to each tool, then click Refresh at the top right of the panel. For API usage, click **Add API account**. If macOS needs permission to read saved keys, click **Authorize Keychain** at the bottom of the panel.
+3. Click the eye on each card to choose which tools and accounts appear in the menu bar. Usage refreshes every five minutes. If a request fails, the last successful reading stays visible.
+
+### Customize the menu bar
+
+Open the gear menu → **Menu Bar Display**. Toggle the CodeUsage logo, tool icons and usage numbers independently. API accounts have an API badge below the icon. **Show Remaining** and **Show Used** apply to both percentages and credits.
+
+When a plan limit is reached in Codex, Devin, Kiro or Qoder, the menu bar switches to credits if any are available. For example, if your personal Codex limit is 12,500 and you’ve spent 975.88, **Show Remaining** displays 11,524.12 or the workspace balance, whichever is lower. **Show Used** displays 975.88. A dash means the tool did not provide enough information to calculate usage.
+
+### Plan usage around workdays
+
+Open a tool’s **…** menu and select **Skip weekends**. You can also turn this on for each API account with an allowance limit. By default, Saturday and Sunday are days off.
+
+For multi-day quotas, the suggested percentage counts workdays through the end of today as a share of all workdays in the cycle. Partial days at either end count proportionally. For a five-workday cycle starting at midnight on Monday, Tuesday’s suggestion is 40%. Actual usage, reset times and five-hour quotas stay the same.
+
+### Set holidays and make-up days
+
+1. Open the gear menu → **Weekend calendar** → **Regional holidays**. Purple marks weekends, red marks days off and blue marks make-up days.
+2. To set your own schedule, click the **Duplicate calendar** icon and rename the copy. ⌘-click individual dates or ⇧-click a range, then choose **Work** or **Off**.
+3. Click **Save** to keep editing or **Today** to return to the current date. Choose **Use base calendar** to reset selected dates. Enable iCloud sync to share the selected calendar, custom schedules and each tool’s weekend setting across Macs.
+
+Regional calendars refresh weekly for this year and next. The window shows the data source and last successful update. **Update now** refreshes the selected region and year. The app keeps a local copy for offline use and retains it if an update fails. For this year and next, it retries after six hours. Your edits always take priority.
+
+| Region | Online source |
+| --- | --- |
+| Mainland China | [holiday-cn](https://github.com/NateScarlet/holiday-cn), including make-up workdays |
+| Taiwan | [TaiwanCalendar](https://github.com/ruyut/TaiwanCalendar) |
+| Hong Kong | Hong Kong public holidays from [Nager.Date](https://date.nager.at/) |
+| Macao | [Macao government calendar](https://www.gov.mo/zh-hant/public-holidays/ical/), full days only |
+| United States, France, Germany, Japan and South Korea | Nationwide public holidays from [Nager.Date](https://date.nager.at/) |
+
+### Software updates
+
+The **What’s New** button disappears from the footer after you read the notes for each version. Reopen them from the gear menu → **Software Update** → **What’s New**, or browse [GitHub Releases](https://github.com/van-fe/code-usage/releases).
+
+By default, CodeUsage checks every six hours, downloads and verifies updates in the background, and installs them when you quit. Open **Software Update** to check manually or turn off automatic updates.
 
 ## Supported Tools
 
@@ -86,7 +105,7 @@ The panel shows detected clients and manually added API accounts. Use the upper-
 
 Cursor shows plan allowances, personal spending, and shared team usage. Older billing modes show overall, Auto, and third-party model progress; newer Team billing shows the personal base allowance and third-party model progress.
 
-Set a display budget in CodeUsage to track personal spending. The menu bar shows the remaining personal spending percentage when available, or the primary plan metric.
+Set a display budget in CodeUsage to track personal spending. The menu bar shows the plan allowance first, then any on-demand limit reported by Cursor.
 
 ### Codex
 
@@ -163,9 +182,9 @@ After opening it, switch among Free Trial, Individual, Team, and Enterprise at t
 
 1. Go to [Releases](https://github.com/van-fe/code-usage/releases) and download the latest `CodeUsage-*-macos-universal.dmg`.
 2. Open the DMG and drag `CodeUsage.app` into the Applications folder.
-3. Launch CodeUsage. A dashboard icon and the remaining percentage of each enabled tool's primary metric will appear in the menu bar.
+3. Open CodeUsage and click its menu bar icon to see usage.
 
-Use the gear menu to customize the menu bar. To add the system widget, edit the macOS widget gallery, choose CodeUsage, and select the size you need. On macOS 14 or later, right-click the widget and choose Edit Widget: small widgets can show 1 selected metric, medium widgets up to 3, and large widgets always show every metric grouped by provider.
+Use the gear menu to launch at login, switch languages or open the GitHub repository. To add the system widget, edit the macOS widget gallery, choose CodeUsage, and select the size you need. On macOS 14 or later, right-click the widget and choose Edit Widget: small widgets can show 1 selected metric, medium widgets up to 3, and large widgets always show every metric grouped by provider.
 
 The Universal build supports:
 
@@ -196,7 +215,7 @@ Usage requests go to the corresponding service or the account’s configured end
 
 Widgets read a local App Group usage snapshot. Optional iCloud sync sends provider names, plans, usage, amounts, refresh times, the selected calendar, custom calendar names and schedules, and per-model weekend settings to the user’s private CloudKit database.
 
-Authorize Keychain access for API accounts, Cursor and Claude from their card menus.
+Authorize API key access from the footer or an account’s menu. For Cursor and Claude, use the menu on the corresponding card.
 
 ## Build from Source
 
