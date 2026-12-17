@@ -40,6 +40,13 @@
 * Store all manually added API keys in one Keychain item, cache vault access once per app session, and safely migrate legacy per-account items.
 * Simplify interface copy, shorten authorization messages, and remove defensive explanations from the English and Chinese documentation.
 
+## [0.17.0](https://github.com/van-fe/code-usage/compare/v0.16.2...v0.17.0) (2026-12-17)
+
+
+### Features
+
+* add synced work calendars, customizable menu bar usage and localized release notes ([2a45ff8](https://github.com/van-fe/code-usage/commit/2a45ff88d8c5907f953a2e9170f27e992edbcb28))
+
 ## [0.16.2](https://github.com/van-fe/code-usage/compare/v0.16.1...v0.16.2) (2026-12-10)
 
 
