@@ -259,8 +259,8 @@
 
 "menu.provider_available_metric" = "%@ %@ verbleibend %@";
 
-"周末不使用" = "Wochenenden auslassen";
-"周末定义" = "Wochenendkalender";
+"休息日不使用" = "Freie Tage auslassen";
+"休息日设置" = "Freie Tage festlegen";
 "周六、周日" = "Samstag und Sonntag";
 "中国大陆" = "Festlandchina";
 "台湾" = "Taiwan";
@@ -284,7 +284,7 @@
 "上班" = "Arbeitstag";
 "休息" = "Frei";
 "自定义休息日" = "Freier Tag";
-"将用量快照、日历和各模型的周末开关同步到 iCloud。" = "Nutzung, Kalender und Wochenendoptionen je Modell mit iCloud synchronisieren.";
+"将用量快照、日历和各模型的休息日开关同步到 iCloud。" = "Nutzung, Kalender und Einstellungen für freie Tage je Modell mit iCloud synchronisieren.";
 "下次刷新时同步日历和用量。" = "Kalender und Nutzung werden bei der nächsten Aktualisierung synchronisiert.";
 "正在同步到 iCloud…" = "iCloud-Synchronisierung läuft…";
 "默认（周六日）" = "Standard (Sa–So)";
@@ -316,8 +316,8 @@
 "notes.display" = "Blende das CodeUsage-Logo, die App-Symbole und die Nutzungswerte einzeln ein oder aus. API-Konten erkennst du am Zusatz API unter dem Symbol.";
 "notes.credits.title" = "Zusätzliche Credits";
 "notes.credits" = "Ist dein Kontingent bei Codex, Devin, Kiro oder Qoder aufgebraucht und hast du noch Credits, kannst du zwischen Restguthaben und Verbrauch wechseln.";
-"notes.weekends" = "Aktiviere diese Option im Menü … des Tools. Empfehlungen für mehrere Tage lassen dann freie Tage aus. Die tatsächliche Nutzung und das Fünf-Stunden-Limit bleiben gleich.";
-"notes.calendar" = "Feiertage werden wöchentlich aktualisiert und sind offline verfügbar. Eigene Änderungen bleiben erhalten. Wähle einen regionalen Kalender oder bearbeite eine Kopie. Wähle mit ⌘-Klick einzelne Tage oder mit ⇧-Klick einen Zeitraum und markiere sie als Arbeitstage oder freie Tage. iCloud synchronisiert Kalender und Wochenendeinstellungen pro Konto.";
+"notes.weekends" = "„Wochenenden auslassen“ heißt jetzt „Freie Tage auslassen“. Die Empfehlung lässt freie Tage aus und zählt Arbeitstage am Wochenende mit.";
+"notes.calendar" = "Im Zahnradmenü heißt „Wochenendkalender“ jetzt „Freie Tage festlegen“. Kalender, Einstellungen und Berechnung bleiben unverändert.";
 "notes.keychain" = "Braucht macOS deine Erlaubnis zum Lesen der API-Schlüssel, klicke unten auf „Zugriff erlauben“. Beim Start erscheint keine Abfrage mehr.";
 
 "数据来源" = "Quelle";

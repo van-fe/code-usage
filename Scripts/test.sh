@@ -24,6 +24,8 @@ DISPLAY_LABEL_KEYS=(
   "notes.display"
   "notes.credits.title"
   "notes.credits"
+  "休息日不使用"
+  "休息日设置"
   "notes.weekends"
   "notes.calendar"
   "notes.keychain"

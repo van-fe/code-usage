@@ -260,8 +260,8 @@
 
 "menu.provider_available_metric" = "%@ %@ restant %@";
 
-"周末不使用" = "Exclure les week-ends";
-"周末定义" = "Calendrier des jours de repos";
+"休息日不使用" = "Exclure les jours de repos";
+"休息日设置" = "Réglages des jours de repos";
 "周六、周日" = "Samedi et dimanche";
 "中国大陆" = "Chine continentale";
 "台湾" = "Taïwan";
@@ -285,7 +285,7 @@
 "上班" = "Travaillé";
 "休息" = "Repos";
 "自定义休息日" = "Repos personnalisé";
-"将用量快照、日历和各模型的周末开关同步到 iCloud。" = "Synchroniser les relevés, les calendriers et les réglages de week-end de chaque modèle avec iCloud.";
+"将用量快照、日历和各模型的休息日开关同步到 iCloud。" = "Synchroniser les relevés, les calendriers et les réglages des jours de repos de chaque modèle avec iCloud.";
 "下次刷新时同步日历和用量。" = "Les calendriers et les relevés seront synchronisés à la prochaine actualisation.";
 "正在同步到 iCloud…" = "Synchronisation avec iCloud…";
 "默认（周六日）" = "Par défaut (sam.–dim.)";
@@ -317,8 +317,8 @@
 "notes.display" = "Choisissez d’afficher le logo CodeUsage, les icônes des outils et les chiffres de consommation. La mention API apparaît sous les icônes des comptes API.";
 "notes.credits.title" = "Crédits supplémentaires";
 "notes.credits" = "Si vous épuisez votre forfait Codex, Devin, Kiro ou Qoder et qu’il vous reste des crédits, vous pouvez afficher le nombre de crédits restants ou utilisés.";
-"notes.weekends" = "Activez cette option dans le menu … de l’outil pour exclure les jours de repos des suggestions sur plusieurs jours. La consommation réelle et les quotas de cinq heures restent inchangés.";
-"notes.calendar" = "Les jours fériés sont mis à jour chaque semaine et restent accessibles hors ligne. Vos modifications sont conservées. Choisissez un calendrier régional ou dupliquez-le pour le modifier. Cliquez avec ⌘ pour sélectionner plusieurs dates ou avec ⇧ pour une période. Marquez-les comme jours travaillés ou de repos. iCloud synchronise les calendriers et les réglages de week-end de chaque compte.";
+"notes.weekends" = "« Exclure les week-ends » devient « Exclure les jours de repos ». Les suggestions tiennent compte des jours travaillés le week-end et excluent les jours de repos du calendrier.";
+"notes.calendar" = "Dans le menu de la roue dentée, « Calendrier des jours de repos » devient « Réglages des jours de repos ». Vos calendriers, vos choix et le calcul restent inchangés.";
 "notes.keychain" = "Si macOS demande votre accord pour lire les clés API, cliquez sur « Autoriser l’accès » en bas du panneau. La demande ne s’affiche plus au démarrage.";
 
 "数据来源" = "Source";

@@ -67,7 +67,7 @@ struct WeekendEditor: View {
         } label: {
             Text(selectedTitle.isEmpty ? L10n.text("日历名称") : selectedTitle).lineLimit(1)
         }
-        .accessibilityLabel("周末定义")
+        .accessibilityLabel("休息日设置")
         .accessibilityValue(selectedTitle)
     }
 

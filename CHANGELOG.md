@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+* Rename “Skip weekends” to “Skip days off” and “Weekend calendar” to “Days Off Settings” to match the selected work schedule. Existing settings and calculations stay the same.
+
 ### Features
 
 * Refresh regional holidays weekly, keep them available offline and preserve custom workdays and days off.
@@ -9,8 +13,8 @@
 * Open Software Update → What’s New to read the highlights in your chosen app language.
 * Choose which icons and numbers appear in the menu bar and switch between remaining and used values for percentages and credits. API icons now have an API badge.
 * See credit usage or balance when the plan quota runs out in Codex, Devin, Kiro, and Qoder.
-* Turn on Skip weekends for individual tools and API accounts to base multi-day usage suggestions on workdays.
-* Pick a regional holiday calendar or duplicate one and edit several dates at once. iCloud sync includes calendars and each account’s weekend setting.
+* Turn on Skip days off for individual tools and API accounts to base multi-day usage suggestions on workdays.
+* Pick a regional holiday calendar or duplicate one and edit several dates at once. iCloud sync includes calendars and each account’s days-off setting.
 
 * Add Antigravity CLI quota tracking with per-model 5-hour and weekly windows.
 * Show precise remaining time and the local reset or expiration date when hovering over a deadline.

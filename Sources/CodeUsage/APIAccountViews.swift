@@ -265,7 +265,7 @@ struct APIAccountCard: View {
                     }
                     Divider()
                     if account.monthlyBudget != nil {
-                        Toggle("周末不使用", isOn: $skipsWeekends)
+                        Toggle("休息日不使用", isOn: $skipsWeekends)
                         Divider()
                     }
                     Button(role: .destructive) {

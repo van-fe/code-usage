@@ -425,8 +425,8 @@
 
 "menu.provider_available_metric" = "%@ %@ remaining %@";
 
-"周末不使用" = "Skip weekends";
-"周末定义" = "Weekend calendar";
+"休息日不使用" = "Skip days off";
+"休息日设置" = "Days Off Settings";
 "周六、周日" = "Saturday and Sunday";
 "中国大陆" = "Mainland China";
 "台湾" = "Taiwan";
@@ -450,7 +450,7 @@
 "上班" = "Work";
 "休息" = "Off";
 "自定义休息日" = "Custom day off";
-"将用量快照、日历和各模型的周末开关同步到 iCloud。" = "Sync usage snapshots, calendars and per-model weekend settings to iCloud.";
+"将用量快照、日历和各模型的休息日开关同步到 iCloud。" = "Sync usage snapshots, calendars and per-model days-off settings to iCloud.";
 "下次刷新时同步日历和用量。" = "Calendars and usage will sync on the next refresh.";
 "正在同步到 iCloud…" = "Syncing to iCloud…";
 "默认（周六日）" = "Default (Sat–Sun)";
@@ -482,8 +482,8 @@
 "notes.display" = "Choose whether to show the CodeUsage logo, tool icons and usage numbers. API accounts have an API badge below the icon.";
 "notes.credits.title" = "Credits after you hit a limit";
 "notes.credits" = "When your Codex, Devin, Kiro or Qoder plan runs out and you have extra credits, choose Show Remaining to see your balance or Show Used to see how many credits you’ve spent.";
-"notes.weekends" = "Turn this on in a tool’s … menu to skip days off in multi-day usage suggestions. Actual usage and five-hour limits stay the same.";
-"notes.calendar" = "Regional holidays update weekly and work offline. Dates you edit stay as you set them. Pick a regional calendar or duplicate one to edit it. ⌘-click several dates or ⇧-click a range, then mark them as workdays or days off. iCloud sync includes calendars and each account’s weekend setting.";
+"notes.weekends" = "“Skip weekends” is now “Skip days off”. Usage suggestions skip days off on your calendar and still count make-up workdays.";
+"notes.calendar" = "In the gear menu, “Weekend calendar” is now “Days Off Settings”. Your calendars, preferences and usage calculations are unchanged.";
 "notes.keychain" = "If macOS needs permission to read your API keys, click Authorize Keychain at the bottom of the panel. You won’t get a prompt at launch.";
 
 "数据来源" = "Source";

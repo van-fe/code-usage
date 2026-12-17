@@ -195,7 +195,7 @@ final class CodeUsageAppDelegate: NSObject, NSApplicationDelegate {
     private func openWeekendEditor() {
         hidePanel()
         if let existing = weekendWindow { existing.present(); return }
-        let controller = SettingsWindowController(title: L10n.text("周末定义"), locale: localization.language.locale) { close in
+        let controller = SettingsWindowController(title: L10n.text("休息日设置"), locale: localization.language.locale) { close in
             WeekendEditor(store: store, save: { [store] draft, baseline in
                 store.weekends.library.apply(draft, original: baseline)
                 return store.weekends.library

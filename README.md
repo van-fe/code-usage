@@ -41,15 +41,15 @@ When a plan limit is reached in Codex, Devin, Kiro or Qoder, the menu bar switch
 
 ### Plan usage around workdays
 
-Open a tool’s **…** menu and select **Skip weekends**. You can also turn this on for each API account with an allowance limit. By default, Saturday and Sunday are days off.
+Open a tool’s **…** menu and select **Skip days off**. You can also turn this on for each API account with an allowance limit. By default, Saturday and Sunday are days off.
 
 For multi-day quotas, the suggested percentage counts workdays through the end of today as a share of all workdays in the cycle. Partial days at either end count proportionally. For a five-workday cycle starting at midnight on Monday, Tuesday’s suggestion is 40%. Actual usage, reset times and five-hour quotas stay the same.
 
 ### Set holidays and make-up days
 
-1. Open the gear menu → **Weekend calendar** → **Regional holidays**. Purple marks weekends, red marks days off and blue marks make-up days.
+1. Open the gear menu → **Days Off Settings** → **Regional holidays**. Purple marks weekends, red marks days off and blue marks make-up days.
 2. To set your own schedule, click the **Duplicate calendar** icon and rename the copy. ⌘-click individual dates or ⇧-click a range, then choose **Work** or **Off**.
-3. Click **Save** to keep editing or **Today** to return to the current date. Choose **Use base calendar** to reset selected dates. Enable iCloud sync to share the selected calendar, custom schedules and each tool’s weekend setting across Macs.
+3. Click **Save** to keep editing or **Today** to return to the current date. Choose **Use base calendar** to reset selected dates. Enable iCloud sync to share the selected calendar, custom schedules and each tool’s days-off setting across Macs.
 
 Regional calendars refresh weekly for this year and next. The window shows the data source and last successful update. **Update now** refreshes the selected region and year. The app keeps a local copy for offline use and retains it if an update fails. For this year and next, it retries after six hours. Your edits always take priority.
 
@@ -213,7 +213,7 @@ Official builds use Apple Developer ID signing and Apple notarization. Download 
 
 Usage requests go to the corresponding service or the account’s configured endpoint. Cursor credentials are decrypted locally, and sign-in tokens are cached in app memory.
 
-Widgets read a local App Group usage snapshot. Optional iCloud sync sends provider names, plans, usage, amounts, refresh times, the selected calendar, custom calendar names and schedules, and per-model weekend settings to the user’s private CloudKit database.
+Widgets read a local App Group usage snapshot. Optional iCloud sync sends provider names, plans, usage, amounts, refresh times, the selected calendar, custom calendar names and schedules, and per-model days-off settings to the user’s private CloudKit database.
 
 Authorize API key access from the footer or an account’s menu. For Cursor and Claude, use the menu on the corresponding card.
 

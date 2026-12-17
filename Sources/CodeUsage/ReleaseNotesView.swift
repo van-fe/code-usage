@@ -8,11 +8,8 @@ struct ReleaseNotesView: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    note("menubar.rectangle", "状态栏展示", "notes.display")
-                    note("creditcard", "notes.credits.title", "notes.credits")
-                    note("calendar", "周末不使用", "notes.weekends")
-                    note("calendar.badge.plus", "周末定义", "notes.calendar")
-                    note("key", "授权钥匙串", "notes.keychain")
+                    note("calendar", "休息日不使用", "notes.weekends")
+                    note("calendar.badge.plus", "休息日设置", "notes.calendar")
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(22)
@@ -26,7 +23,7 @@ struct ReleaseNotesView: View {
             }
             .padding(14)
         }
-        .frame(width: 500, height: 490)
+        .frame(width: 500, height: 270)
     }
 
     private func note(_ symbol: String, _ title: LocalizedStringKey, _ detail: LocalizedStringKey) -> some View {

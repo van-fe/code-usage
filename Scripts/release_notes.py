@@ -10,9 +10,7 @@ languages = {
     "ja": "日本語", "ko": "한국어", "de": "Deutsch", "fr": "Français",
 }
 sections = [
-    ("状态栏展示", "notes.display"), ("notes.credits.title", "notes.credits"),
-    ("周末不使用", "notes.weekends"), ("周末定义", "notes.calendar"),
-    ("授权钥匙串", "notes.keychain"),
+    ("休息日不使用", "notes.weekends"), ("休息日设置", "notes.calendar"),
 ]
 start = "<!-- CodeUsage highlights -->"
 end = "<!-- /CodeUsage highlights -->"

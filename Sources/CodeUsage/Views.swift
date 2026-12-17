@@ -406,7 +406,7 @@ struct DashboardView: View {
                 }
 
                 Button(action: editWeekendRule) {
-                    Label("周末定义", systemImage: "calendar")
+                    Label("休息日设置", systemImage: "calendar")
                 }
 
                 if !store.isSimulationMode {
@@ -544,7 +544,7 @@ struct DashboardView: View {
     private var cloudSyncHelp: String {
         switch store.cloudSyncStatus {
         case .disabled:
-            return L10n.text("将用量快照、日历和各模型的周末开关同步到 iCloud。")
+            return L10n.text("将用量快照、日历和各模型的休息日开关同步到 iCloud。")
         case .idle:
             return L10n.text("下次刷新时同步日历和用量。")
         case .syncing:
@@ -814,7 +814,7 @@ private struct ProviderCard: View {
                         }
                         Divider()
                     }
-                    Toggle("周末不使用", isOn: $skipsWeekends)
+                    Toggle("休息日不使用", isOn: $skipsWeekends)
                     Divider()
                     Button(action: archiveProvider) {
                         Label("归档", systemImage: "archivebox")
