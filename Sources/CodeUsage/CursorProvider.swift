@@ -7,7 +7,7 @@ import Security
 enum CursorCredentialCodec {
     static func keychainPassword() throws -> Data {
         let password = try KeychainAccess.read(service: "Cursor Safe Storage")
-        guard !password.isEmpty else { throw UsageError.requestFailed("无法读取 Cursor 加密凭据") }
+        guard !password.isEmpty else { throw UsageError.requestFailed("无法读取 Grok Build 加密凭据") }
         return password
     }
 
@@ -19,7 +19,7 @@ enum CursorCredentialCodec {
               encrypted.starts(with: Data("v10".utf8)),
               encrypted.count > 3,
               (encrypted.count - 3) % kCCBlockSizeAES128 == 0 else {
-            throw UsageError.invalidResponse("Cursor 加密凭据格式不受支持或已损坏")
+            throw UsageError.invalidResponse("Grok Build 加密凭据格式不受支持或已损坏")
         }
         let secret = try password()
         let salt = Array("saltysalt".utf8)
@@ -31,7 +31,7 @@ enum CursorCredentialCodec {
                 1003, &key, key.count)
         }
         guard derivation == kCCSuccess else {
-            throw UsageError.requestFailed("无法解密 Cursor 登录凭据")
+            throw UsageError.requestFailed("无法解密 Grok Build 登录凭据")
         }
         let ciphertext = Array(encrypted.dropFirst(3))
         let iv = [UInt8](repeating: 0x20, count: kCCBlockSizeAES128)
@@ -42,7 +42,7 @@ enum CursorCredentialCodec {
             ciphertext, ciphertext.count, &plaintext, plaintext.count, &count)
         guard status == kCCSuccess,
               let token = String(bytes: plaintext.prefix(count), encoding: .utf8), !token.isEmpty else {
-            throw UsageError.requestFailed("无法解密 Cursor 登录凭据，请检查 Cursor Safe Storage 钥匙串访问权限")
+            throw UsageError.requestFailed("无法解密 Grok Build 登录凭据，请检查 Cursor Safe Storage 钥匙串访问权限")
         }
         return token
     }
@@ -79,7 +79,7 @@ actor CursorCredentialStore {
     func authorizeKeychain() throws {
         let password = try KeychainAccess.read(service: "Cursor Safe Storage", allowInteraction: true)
         let latest = try readStored()
-        guard let access = latest.accessToken else { throw UsageError.notSignedIn("Cursor 尚未登录") }
+        guard let access = latest.accessToken else { throw UsageError.notSignedIn("Grok Build 尚未登录") }
         let decoded = try CursorAuth(accessToken: CursorCredentialCodec.decode(access) { password },
             refreshToken: latest.refreshToken.map { try CursorCredentialCodec.decode($0) { password } },
             sessionAccountId: latest.sessionAccountId)
@@ -97,7 +97,7 @@ actor CursorCredentialStore {
             if !forceReload, latest == stored, let auth { return auth }
             invalidate()
             guard let access = latest.accessToken, !access.isEmpty else {
-                throw UsageError.notSignedIn("Cursor 尚未登录")
+                throw UsageError.notSignedIn("Grok Build 尚未登录")
             }
             var password: Data?
             func decode(_ value: String) throws -> String {
@@ -137,7 +137,7 @@ actor CursorCredentialStore {
     static func readStoredAuth() throws -> CursorStoredAuth {
         let path = ProcessUtils.expandedHome("~/Library/Application Support/Cursor/User/globalStorage/state.vscdb")
         guard FileManager.default.fileExists(atPath: path) else {
-            throw UsageError.notInstalled("未找到 Cursor，请先安装并登录 Cursor")
+            throw UsageError.notInstalled("未找到 Grok Build，请先安装并登录 Grok Build")
         }
         let result = try ProcessUtils.run(
             executable: "/usr/bin/sqlite3",
@@ -145,7 +145,7 @@ actor CursorCredentialStore {
                 "SELECT key,value FROM ItemTable WHERE key IN ('cursorAuth/accessToken','cursorAuth/refreshToken','cursorAuth/stripeMembershipAuthId');"]
         )
         guard result.status == 0 else {
-            throw UsageError.requestFailed("无法读取 Cursor 登录数据库")
+            throw UsageError.requestFailed("无法读取 Grok Build 登录数据库")
         }
         struct Row: Decodable { let key: String; let value: String? }
         let rows: [Row]
@@ -153,7 +153,7 @@ actor CursorCredentialStore {
             rows = []
         } else {
             guard let decoded = try? JSONDecoder().decode([Row].self, from: Data(result.stdout.utf8)) else {
-                throw UsageError.invalidResponse("无法读取 Cursor 登录数据库")
+                throw UsageError.invalidResponse("无法读取 Grok Build 登录数据库")
             }
             rows = decoded
         }
@@ -199,7 +199,7 @@ actor CursorProvider {
             if Self.isAuthenticationFailure(usage.statusCode) {
                 guard let refreshToken = auth.refreshToken else {
                     await credentials.invalidate()
-                    throw UsageError.notSignedIn("Cursor 登录已过期，请打开 Cursor 重新登录")
+                    throw UsageError.notSignedIn("Grok Build 登录已过期，请打开 Grok Build 重新登录")
                 }
                 do {
                     accessToken = try await refresh(refreshToken: refreshToken)
@@ -214,9 +214,9 @@ actor CursorProvider {
         guard (200..<300).contains(usage.statusCode) else {
             if Self.isAuthenticationFailure(usage.statusCode) {
                 await credentials.invalidate()
-                throw UsageError.notSignedIn("Cursor 登录已过期，请打开 Cursor 重新登录")
+                throw UsageError.notSignedIn("Grok Build 登录已过期，请打开 Grok Build 重新登录")
             }
-            throw UsageError.requestFailed("Cursor 用量请求失败（HTTP \(usage.statusCode)）")
+            throw UsageError.requestFailed("Grok Build 用量请求失败（HTTP \(usage.statusCode)）")
         }
 
         let plan = try? await requestPlan(accessToken: accessToken)
@@ -273,7 +273,7 @@ actor CursorProvider {
         configuration.httpCookieStorage = nil
         let (data, response) = try await URLSession(configuration: configuration).data(for: request)
         guard let http = response as? HTTPURLResponse else {
-            throw UsageError.invalidResponse("Cursor 返回了无效响应")
+            throw UsageError.invalidResponse("Grok Build 返回了无效响应")
         }
         return HTTPResult(statusCode: http.statusCode, data: data)
     }
@@ -292,13 +292,13 @@ actor CursorProvider {
             configuration.httpCookieStorage = nil
             let (data, response) = try await URLSession(configuration: configuration).data(for: request)
             guard let http = response as? HTTPURLResponse else {
-                throw UsageError.invalidResponse("Cursor 返回了无效响应")
+                throw UsageError.invalidResponse("Grok Build 返回了无效响应")
             }
             return HTTPResult(statusCode: http.statusCode, data: data)
         } catch let error as UsageError {
             throw error
         } catch {
-            throw UsageError.requestFailed("无法连接 Cursor：\(error.localizedDescription)")
+            throw UsageError.requestFailed("无法连接 Grok Build：\(error.localizedDescription)")
         }
     }
 
@@ -320,7 +320,7 @@ actor CursorProvider {
               object["shouldLogout"] as? Bool != true,
               let token = object["access_token"] as? String,
               !token.isEmpty else {
-            throw UsageError.notSignedIn("Cursor 登录已过期，请打开 Cursor 重新登录")
+            throw UsageError.notSignedIn("Grok Build 登录已过期，请打开 Grok Build 重新登录")
         }
         return token
     }
@@ -334,7 +334,7 @@ actor CursorProvider {
     ) throws -> ProviderSnapshot {
         guard let body = try? JSONSerialization.jsonObject(with: usageData) as? [String: Any],
               body["enabled"] as? Bool != false else {
-            throw UsageError.invalidResponse("Cursor 未返回有效订阅用量")
+            throw UsageError.invalidResponse("Grok Build 未返回有效订阅用量")
         }
 
         let planName: String? = {
@@ -518,7 +518,7 @@ actor CursorProvider {
             }
         }
         guard !metrics.isEmpty else {
-            throw UsageError.invalidResponse("Cursor 用量响应格式已变化")
+            throw UsageError.invalidResponse("Grok Build 用量响应格式已变化")
         }
 
         return ProviderSnapshot(

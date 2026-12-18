@@ -8,8 +8,8 @@
 "综合额度进度" = "Progression globale du quota";
 "消费与共享额度" = "Dépenses et quota partagé";
 "menu.provider_remaining_metric" = "%@ · %@ restant %d%%";
-"menu.cursor.reported_progress" = "Cursor · progression globale utilisée %d%%";
-"menu.cursor.personal_spend_limit_remaining" = "Cursor · limite de dépenses personnelles : %d%% restants";
+"menu.cursor.reported_progress" = "Grok Build · progression globale utilisée %d%%";
+"menu.cursor.personal_spend_limit_remaining" = "Grok Build · limite de dépenses personnelles : %d%% restants";
 "deadline.expiration.days" = "Expire dans %d jours";
 "deadline.expiration.days_hours" = "Expire dans %d j %d h";
 "deadline.expiration.hours" = "Expire dans %d heures";
@@ -21,11 +21,11 @@
 "error.exit_status" = "%@ (code de sortie %@)";
 "error.http" = "%@ (HTTP %@)";
 "error.with_detail" = "%@ : %@";
-"menu.cursor.budget_remaining" = "Budget d’affichage Cursor à la demande : %d%% restant";
-"menu.cursor.included_remaining" = "Quota du forfait Cursor : %d%% restant";
-"menu.cursor.limit_remaining" = "Limite Cursor à la demande : %d%% restante";
-"menu.cursor.personal_budget_remaining" = "Mon budget d’affichage Cursor : %d%% restant";
-"menu.cursor.personal_limit_remaining" = "Ma limite Cursor à la demande : %d%% restante";
+"menu.cursor.budget_remaining" = "Budget d’affichage Grok Build à la demande : %d%% restant";
+"menu.cursor.included_remaining" = "Quota du forfait Grok Build : %d%% restant";
+"menu.cursor.limit_remaining" = "Limite Grok Build à la demande : %d%% restante";
+"menu.cursor.personal_budget_remaining" = "Mon budget d’affichage Grok Build : %d%% restant";
+"menu.cursor.personal_limit_remaining" = "Ma limite Grok Build à la demande : %d%% restante";
 "menu.no_data" = "%@ : aucune donnée";
 "menu.provider_used" = "%@ · %@ : %d%% utilisé";
 "menu.provider_remaining" = "%@ : %d%% restant";
@@ -89,7 +89,7 @@
 "小号和中号可自选指标，大号显示全部用量。" = "Choisissez les indicateurs des petits et moyens widgets ; le grand affiche toute l’utilisation.";
 "从控制中心快速打开最新用量。" = "Ouvrez rapidement la dernière utilisation depuis le centre de contrôle.";
 
-"Codex、Cursor、Claude 等 AI 编程工具用量一览" = "Usage : Codex, Cursor, Claude et autres outils IA";
+"Codex、Grok Build、Claude 等 AI 编程工具用量一览" = "Usage : Codex, Grok Build, Claude et autres outils IA";
 "订阅模拟" = "Simulation d’abonnement";
 "所有已安装工具均已归档" = "Tous les outils installés sont archivés";
 "可在下方的已归档列表中恢复显示。" = "Restaurez-les depuis la liste des archives ci-dessous.";
@@ -103,7 +103,7 @@
 "未检测到安装" = "Non détecté";
 "取消归档" = "Désarchiver";
 "未检测到支持的工具" = "Aucun outil compatible détecté";
-"请先安装 Codex、Cursor、Claude Code、Kiro 或 Qoder，\n安装完成后重新检测。" = "Installez d’abord Codex, Cursor, Claude Code, Kiro ou Qoder,\npuis relancez la détection.";
+"请先安装 Codex、Grok Build、Claude Code、Kiro 或 Qoder，\n安装完成后重新检测。" = "Installez d’abord Codex, Grok Build, Claude Code, Kiro ou Qoder,\npuis relancez la détection.";
 "重新检测" = "Détecter à nouveau";
 "重置当前模拟数据" = "Réinitialiser les données d’exemple";
 "刷新所有工具的用量" = "Actualiser l’utilisation de tous les outils";
@@ -188,20 +188,20 @@
 "好" = "OK";
 "打开 CodeUsage" = "Ouvrir CodeUsage";
 "在终端启动 Codex" = "Lancer Codex dans Terminal";
-"在终端启动 Cursor CLI" = "Lancer Cursor CLI dans Terminal";
+"在终端启动 Grok Build CLI" = "Lancer Grok Build CLI dans Terminal";
 "在终端启动 Claude Code" = "Lancer Claude Code dans Terminal";
 "在终端启动 Kiro CLI" = "Lancer Kiro CLI dans Terminal";
 "在终端启动 Qoder CLI" = "Lancer Qoder CLI dans Terminal";
 "打开 Codex 桌面端" = "Ouvrir Codex";
 "打开 ChatGPT 桌面端" = "Ouvrir ChatGPT";
-"打开 Cursor IDE" = "Ouvrir Cursor IDE";
+"打开 Grok Build IDE" = "Ouvrir Grok Build IDE";
 "打开 Claude 桌面端" = "Ouvrir Claude";
 "打开 Kiro IDE" = "Ouvrir Kiro IDE";
 "打开 Qoder IDE" = "Ouvrir Qoder IDE";
 
 "Codex 尚未登录或登录已过期" = "Codex n’est pas connecté ou la session a expiré";
-"Cursor 尚未登录" = "Cursor n’est pas connecté";
-"Cursor 登录已过期，请打开 Cursor 重新登录" = "La session Cursor a expiré. Ouvrez Cursor et reconnectez-vous";
+"Grok Build 尚未登录" = "Grok Build n’est pas connecté";
+"Grok Build 登录已过期，请打开 Grok Build 重新登录" = "La session Grok Build a expiré. Ouvrez Grok Build et reconnectez-vous";
 "Claude Code 尚未登录" = "Claude Code n’est pas connecté";
 "Claude Code 登录已过期，请运行 claude 重新登录" = "La session Claude Code a expiré. Exécutez claude pour vous reconnecter";
 "Kiro 尚未登录" = "Kiro n’est pas connecté";

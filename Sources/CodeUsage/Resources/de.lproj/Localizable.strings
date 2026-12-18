@@ -8,8 +8,8 @@
 "综合额度进度" = "Gesamtfortschritt des Kontingents";
 "消费与共享额度" = "Ausgaben und gemeinsames Kontingent";
 "menu.provider_remaining_metric" = "%@ · %@ verbleibend %d%%";
-"menu.cursor.reported_progress" = "Cursor · Gesamtfortschritt %d%% genutzt";
-"menu.cursor.personal_spend_limit_remaining" = "Cursor · persönliche Ausgabengrenze %d%% verbleibend";
+"menu.cursor.reported_progress" = "Grok Build · Gesamtfortschritt %d%% genutzt";
+"menu.cursor.personal_spend_limit_remaining" = "Grok Build · persönliche Ausgabengrenze %d%% verbleibend";
 "deadline.expiration.days" = "Läuft in %d Tagen ab";
 "deadline.expiration.days_hours" = "Läuft in %d T. %d Std. ab";
 "deadline.expiration.hours" = "Läuft in %d Stunden ab";
@@ -21,11 +21,11 @@
 "error.exit_status" = "%@ (Exit-Status %@)";
 "error.http" = "%@ (HTTP %@)";
 "error.with_detail" = "%@: %@";
-"menu.cursor.budget_remaining" = "Cursor-Anzeigebudget: %d%% verbleibend";
-"menu.cursor.included_remaining" = "Cursor-Tarifkontingent: %d%% verbleibend";
-"menu.cursor.limit_remaining" = "Cursor-Nutzungslimit: %d%% verbleibend";
-"menu.cursor.personal_budget_remaining" = "Mein Cursor-Anzeigebudget: %d%% verbleibend";
-"menu.cursor.personal_limit_remaining" = "Mein Cursor-Nutzungslimit: %d%% verbleibend";
+"menu.cursor.budget_remaining" = "Grok Build-Anzeigebudget: %d%% verbleibend";
+"menu.cursor.included_remaining" = "Grok Build-Tarifkontingent: %d%% verbleibend";
+"menu.cursor.limit_remaining" = "Grok Build-Nutzungslimit: %d%% verbleibend";
+"menu.cursor.personal_budget_remaining" = "Mein Grok Build-Anzeigebudget: %d%% verbleibend";
+"menu.cursor.personal_limit_remaining" = "Mein Grok Build-Nutzungslimit: %d%% verbleibend";
 "menu.no_data" = "%@: keine Daten";
 "menu.provider_used" = "%@ · %@: %d%% verwendet";
 "menu.provider_remaining" = "%@: %d%% verbleibend";
@@ -89,7 +89,7 @@
 "小号和中号可自选指标，大号显示全部用量。" = "Metriken für kleine und mittlere Widgets auswählen; große zeigen die gesamte Nutzung.";
 "从控制中心快速打开最新用量。" = "Die aktuelle Nutzung schnell im Kontrollzentrum öffnen.";
 
-"Codex、Cursor、Claude 等 AI 编程工具用量一览" = "Codex, Cursor, Claude & weitere KI-Tools";
+"Codex、Grok Build、Claude 等 AI 编程工具用量一览" = "Codex, Grok Build, Claude & weitere KI-Tools";
 "订阅模拟" = "Abonnement-Simulation";
 "所有已安装工具均已归档" = "Alle installierten Werkzeuge sind archiviert";
 "可在下方的已归档列表中恢复显示。" = "Sie können sie unten aus dem Archiv wiederherstellen.";
@@ -103,7 +103,7 @@
 "未检测到安装" = "Nicht erkannt";
 "取消归档" = "Wiederherstellen";
 "未检测到支持的工具" = "Keine unterstützten Werkzeuge erkannt";
-"请先安装 Codex、Cursor、Claude Code、Kiro 或 Qoder，\n安装完成后重新检测。" = "Installieren Sie zuerst Codex, Cursor, Claude Code, Kiro oder Qoder\nund suchen Sie dann erneut.";
+"请先安装 Codex、Grok Build、Claude Code、Kiro 或 Qoder，\n安装完成后重新检测。" = "Installieren Sie zuerst Codex, Grok Build, Claude Code, Kiro oder Qoder\nund suchen Sie dann erneut.";
 "重新检测" = "Erneut suchen";
 "重置当前模拟数据" = "Aktuelle Beispieldaten zurücksetzen";
 "刷新所有工具的用量" = "Nutzung aller Werkzeuge aktualisieren";
@@ -188,20 +188,20 @@
 "好" = "OK";
 "打开 CodeUsage" = "CodeUsage öffnen";
 "在终端启动 Codex" = "Codex im Terminal starten";
-"在终端启动 Cursor CLI" = "Cursor CLI im Terminal starten";
+"在终端启动 Grok Build CLI" = "Grok Build CLI im Terminal starten";
 "在终端启动 Claude Code" = "Claude Code im Terminal starten";
 "在终端启动 Kiro CLI" = "Kiro CLI im Terminal starten";
 "在终端启动 Qoder CLI" = "Qoder CLI im Terminal starten";
 "打开 Codex 桌面端" = "Codex Desktop öffnen";
 "打开 ChatGPT 桌面端" = "ChatGPT Desktop öffnen";
-"打开 Cursor IDE" = "Cursor IDE öffnen";
+"打开 Grok Build IDE" = "Grok Build IDE öffnen";
 "打开 Claude 桌面端" = "Claude Desktop öffnen";
 "打开 Kiro IDE" = "Kiro IDE öffnen";
 "打开 Qoder IDE" = "Qoder IDE öffnen";
 
 "Codex 尚未登录或登录已过期" = "Codex ist nicht angemeldet oder die Sitzung ist abgelaufen";
-"Cursor 尚未登录" = "Cursor ist nicht angemeldet";
-"Cursor 登录已过期，请打开 Cursor 重新登录" = "Die Cursor-Sitzung ist abgelaufen. Öffnen Sie Cursor und melden Sie sich erneut an";
+"Grok Build 尚未登录" = "Grok Build ist nicht angemeldet";
+"Grok Build 登录已过期，请打开 Grok Build 重新登录" = "Die Grok Build-Sitzung ist abgelaufen. Öffnen Sie Grok Build und melden Sie sich erneut an";
 "Claude Code 尚未登录" = "Claude Code ist nicht angemeldet";
 "Kiro 尚未登录" = "Kiro ist nicht angemeldet";
 "Qoder IDE 当前未运行，请打开 Qoder IDE 后重试" = "Qoder IDE läuft nicht. Öffnen Sie Qoder IDE und versuchen Sie es erneut";

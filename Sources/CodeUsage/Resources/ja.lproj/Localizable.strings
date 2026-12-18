@@ -8,8 +8,8 @@
 "综合额度进度" = "総合利用枠の進捗";
 "消费与共享额度" = "利用額と共有枠";
 "menu.provider_remaining_metric" = "%@ · %@の残り %d%%";
-"menu.cursor.reported_progress" = "Cursor · 全体の利用率 %d%%";
-"menu.cursor.personal_spend_limit_remaining" = "Cursor · 個人利用上限の残り %d%%";
+"menu.cursor.reported_progress" = "Grok Build · 全体の利用率 %d%%";
+"menu.cursor.personal_spend_limit_remaining" = "Grok Build · 個人利用上限の残り %d%%";
 "deadline.expiration.days" = "%d 日後に期限切れ";
 "deadline.expiration.days_hours" = "%d 日 %d 時間後に期限切れ";
 "deadline.expiration.hours" = "%d 時間後に期限切れ";
@@ -21,11 +21,11 @@
 "error.exit_status" = "%@ （終了ステータス %@）";
 "error.http" = "%@ （HTTP %@）";
 "error.with_detail" = "%@: %@";
-"menu.cursor.budget_remaining" = "Cursor 従量課金表示用予算: 残り %d%%";
-"menu.cursor.included_remaining" = "Cursor プラン枠: 残り %d%%";
-"menu.cursor.limit_remaining" = "Cursor 従量課金上限: 残り %d%%";
-"menu.cursor.personal_budget_remaining" = "Cursor 個人表示用予算: 残り %d%%";
-"menu.cursor.personal_limit_remaining" = "Cursor 個人利用上限: 残り %d%%";
+"menu.cursor.budget_remaining" = "Grok Build 従量課金表示用予算: 残り %d%%";
+"menu.cursor.included_remaining" = "Grok Build プラン枠: 残り %d%%";
+"menu.cursor.limit_remaining" = "Grok Build 従量課金上限: 残り %d%%";
+"menu.cursor.personal_budget_remaining" = "Grok Build 個人表示用予算: 残り %d%%";
+"menu.cursor.personal_limit_remaining" = "Grok Build 個人利用上限: 残り %d%%";
 "menu.no_data" = "%@: データなし";
 "menu.provider_used" = "%@ · %@: %d%% 使用";
 "menu.provider_remaining" = "%@: 残り %d%%";
@@ -89,7 +89,7 @@
 "小号和中号可自选指标，大号显示全部用量。" = "小・中サイズは指標を選択でき、大サイズはすべての使用量を表示します。";
 "从控制中心快速打开最新用量。" = "コントロールセンターから最新の使用量をすばやく開きます。";
 
-"Codex、Cursor、Claude 等 AI 编程工具用量一览" = "Codex、Cursor、Claude などの AI コーディングツール使用量";
+"Codex、Grok Build、Claude 等 AI 编程工具用量一览" = "Codex、Grok Build、Claude などの AI コーディングツール使用量";
 "订阅模拟" = "サブスクリプションのシミュレーション";
 "所有已安装工具均已归档" = "インストール済みツールはすべてアーカイブ済みです";
 "可在下方的已归档列表中恢复显示。" = "下のアーカイブ一覧から復元できます。";
@@ -103,7 +103,7 @@
 "未检测到安装" = "未検出";
 "取消归档" = "アーカイブ解除";
 "未检测到支持的工具" = "対応ツールが見つかりません";
-"请先安装 Codex、Cursor、Claude Code、Kiro 或 Qoder，\n安装完成后重新检测。" = "Codex、Cursor、Claude Code、Kiro、Qoder のいずれかをインストールし、\n再検出してください。";
+"请先安装 Codex、Grok Build、Claude Code、Kiro 或 Qoder，\n安装完成后重新检测。" = "Codex、Grok Build、Claude Code、Kiro、Qoder のいずれかをインストールし、\n再検出してください。";
 "重新检测" = "再検出";
 "重置当前模拟数据" = "サンプルデータをリセット";
 "刷新所有工具的用量" = "すべてのツールの使用量を更新";
@@ -186,7 +186,7 @@
 "好" = "OK";
 "打开 CodeUsage" = "CodeUsage を開く";
 "在终端启动 Codex" = "ターミナルで Codex を起動";
-"在终端启动 Cursor CLI" = "ターミナルで Cursor CLI を起動";
+"在终端启动 Grok Build CLI" = "ターミナルで Grok Build CLI を起動";
 "在终端启动 Claude Code" = "ターミナルで Claude Code を起動";
 "在终端启动 Kiro CLI" = "ターミナルで Kiro CLI を起動";
 "在终端启动 Qoder CLI" = "ターミナルで Qoder CLI を起動";

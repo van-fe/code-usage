@@ -6,11 +6,11 @@
   <img src="Assets/AppIcon-1024.png" width="112" alt="CodeUsage 应用图标">
 </p>
 
-CodeUsage 是一款轻量、原生的 macOS 菜单栏应用，集中查看 Codex、Cursor、Claude Code、Antigravity（agy）、Kiro、Qoder、Devin、DeepSeek 客户端，以及可配置的 DeepSeek、OpenAI、OpenRouter 和自定义 API 账户用量。
+CodeUsage 是一款轻量、原生的 macOS 菜单栏应用，集中查看 Codex、Grok Build、Claude Code、Antigravity（agy）、Kiro、Qoder、Devin、DeepSeek 客户端，以及可配置的 DeepSeek、OpenAI、OpenRouter 和自定义 API 账户用量。
 
 [下载最新版](https://github.com/van-fe/code-usage/releases/latest) · [状态栏设置](#状态栏显示什么) · [节假日与调休](#设置节假日和调休) · [更新说明](https://github.com/van-fe/code-usage/releases)
 
-> CodeUsage 是非官方第三方工具，与 OpenAI、Cursor、Anthropic、AWS、Kiro、Qoder、Cognition 或 DeepSeek 没有隶属或背书关系。各名称与标识归其权利人所有。
+> CodeUsage 是非官方第三方工具，与 OpenAI、Grok Build、Anthropic、AWS、Kiro、Qoder、Cognition 或 DeepSeek 没有隶属或背书关系。各名称与标识归其权利人所有。
 
 ## 应用截图
 
@@ -22,8 +22,8 @@ CodeUsage 是一款轻量、原生的 macOS 菜单栏应用，集中查看 Codex
     <th>团队消费明细</th>
   </tr>
   <tr>
-    <td><img src="Assets/Screenshots/individual-plan-zh-CN.png" width="340" alt="CodeUsage 个人套餐面板，展示 Codex、Cursor、Claude Code 的额度进度、重置时间和消费金额"></td>
-    <td><img src="Assets/Screenshots/team-spending-zh-CN.png" width="340" alt="CodeUsage 团队面板，分别展示 Cursor 个人消费与团队总消费，以及 Claude Code 和 Kiro 用量"></td>
+    <td><img src="Assets/Screenshots/individual-plan-zh-CN.png" width="340" alt="CodeUsage 个人套餐面板，展示 Codex、Grok Build、Claude Code 的额度进度、重置时间和消费金额"></td>
+    <td><img src="Assets/Screenshots/team-spending-zh-CN.png" width="340" alt="CodeUsage 团队面板，分别展示 Grok Build 个人消费与团队总消费，以及 Claude Code 和 Kiro 用量"></td>
   </tr>
 </table>
 
@@ -72,7 +72,7 @@ Codex、Devin、Kiro、Qoder 的套餐额度用完后，如果还有额外点数
 | 工具 | 显示内容 | 本机要求 |
 | --- | --- | --- |
 | Codex | 服务端返回的 5 小时、7 天、月度等套餐窗口，以及可用的额外 Credits | 安装并登录 Codex CLI、Codex App，或包含 Codex 的 ChatGPT App |
-| Cursor | 个人套餐额度或服务端进度、个人消费；支持时另列团队或组织汇总 | 安装并登录 Cursor |
+| Grok Build | 个人套餐额度或服务端进度、个人消费；支持时另列团队或组织汇总 | 安装并登录 Grok Build |
 | Claude Code | 当前 Claude 账号共用的 5 小时与 7 天订阅额度 | 安装并登录 Claude Code CLI |
 | Antigravity（agy） | 按模型组显示 5 小时、每周剩余额度与重置时间 | 安装并登录 agy，也支持 Gemini App 内置的 agy |
 | Kiro | 月度套餐 Credits，以及登录方式支持且接口返回的已购 Add-on | 安装并登录 Kiro IDE 或 Kiro CLI |
@@ -93,7 +93,7 @@ Codex、Devin、Kiro、Qoder 的套餐额度用完后，如果还有额外点数
 | 工具 | 显示内容 |
 | --- | --- |
 | Codex Business / Enterprise | 5 小时、7 天等套餐窗口、个人上限、工作区 Credits |
-| Cursor Team / Enterprise | 个人套餐额度、个人消费、团队汇总和共享池 |
+| Grok Build Team / Enterprise | 个人套餐额度、个人消费、团队汇总和共享池 |
 | Claude Code Team / Enterprise | 当前成员的 5 小时与 7 天额度 |
 | Kiro Enterprise | 当前成员的月度套餐 Credits |
 | Qoder 团队 / 企业 | 套餐 Credits、Add-on 和组织共享 Credits |
@@ -101,9 +101,9 @@ Codex、Devin、Kiro、Qoder 的套餐额度用完后，如果还有额外点数
 
 ## 用量口径
 
-### Cursor
+### Grok Build
 
-Cursor 显示套餐额度、个人消费和团队共享用量。旧计费方式展示综合、Auto 和其他模型进度；新 Team 方式展示个人基础额度与第三方模型进度。
+Grok Build 显示套餐额度、个人消费和团队共享用量。旧计费方式展示综合、Auto 和其他模型进度；新 Team 方式展示个人基础额度与第三方模型进度。
 
 在 CodeUsage 中设置“显示预算”，可查看个人消费进度。状态栏优先显示套餐额度，套餐用完后显示服务端提供的按量付费额度。
 
@@ -202,7 +202,7 @@ Universal 构建同时支持：
 | 工具 | 本机数据来源 |
 | --- | --- |
 | Codex | `codex app-server` 的 `account/rateLimits/read` |
-| Cursor | 客户端状态数据库和钥匙串中的 `Cursor Safe Storage` |
+| Grok Build | 客户端状态数据库和钥匙串中的 `Cursor Safe Storage` |
 | Claude Code | Claude Code 保存的 OAuth 登录态 |
 | Antigravity（agy） | 临时 agy 进程的本机只读用量接口，认证由 agy 自行处理 |
 | Kiro | IDE 或 CLI 登录记录 |
@@ -211,11 +211,11 @@ Universal 构建同时支持：
 | DeepSeek Harness | `~/.dsh/.credentials.yaml` 或 `$DSH_HOME/.credentials.yaml` |
 | API 账户 | CodeUsage 的统一钥匙串条目 |
 
-用量请求发往对应工具的服务或账户配置的接口。Cursor 凭据在本机解密，登录令牌缓存在应用内存中。
+用量请求发往对应工具的服务或账户配置的接口。Grok Build 凭据在本机解密，登录令牌缓存在应用内存中。
 
 系统小组件读取本机 App Group 用量快照。iCloud 同步默认关闭，开启后，工具名称、套餐、用量、金额、刷新时间、日历选择、自定义日历名称和日期安排、各模型的休息日开关会同步到用户的 CloudKit 私有数据库。
 
-API 账户可在面板底部或卡片菜单中授权读取钥匙串。Cursor 和 Claude 的授权入口在各自的卡片菜单中。
+API 账户可在面板底部或卡片菜单中授权读取钥匙串。Grok Build 和 Claude 的授权入口在各自的卡片菜单中。
 
 ## 从源码构建
 

@@ -8,8 +8,8 @@
 "综合额度进度" = "综合额度进度";
 "消费与共享额度" = "消费与共享额度";
 "menu.provider_remaining_metric" = "%@ · %@剩余 %d%%";
-"menu.cursor.reported_progress" = "Cursor · 综合进度已用 %d%%";
-"menu.cursor.personal_spend_limit_remaining" = "Cursor · 个人消费上限剩余 %d%%";
+"menu.cursor.reported_progress" = "Grok Build · 综合进度已用 %d%%";
+"menu.cursor.personal_spend_limit_remaining" = "Grok Build · 个人消费上限剩余 %d%%";
 "deadline.expiration.days" = "%d 天后到期";
 "deadline.expiration.days_hours" = "%d 天 %d 小时后到期";
 "deadline.expiration.hours" = "%d 小时后到期";
@@ -21,11 +21,11 @@
 "error.exit_status" = "%@ （状态码 %@）";
 "error.http" = "%@ （HTTP %@）";
 "error.with_detail" = "%@：%@";
-"menu.cursor.budget_remaining" = "Cursor 按量付费显示预算剩余 %d%%";
-"menu.cursor.included_remaining" = "Cursor 套餐额度剩余 %d%%";
-"menu.cursor.limit_remaining" = "Cursor 按量付费额度剩余 %d%%";
-"menu.cursor.personal_budget_remaining" = "Cursor 我的按量付费显示预算剩余 %d%%";
-"menu.cursor.personal_limit_remaining" = "Cursor 我的按量付费额度剩余 %d%%";
+"menu.cursor.budget_remaining" = "Grok Build 按量付费显示预算剩余 %d%%";
+"menu.cursor.included_remaining" = "Grok Build 套餐额度剩余 %d%%";
+"menu.cursor.limit_remaining" = "Grok Build 按量付费额度剩余 %d%%";
+"menu.cursor.personal_budget_remaining" = "Grok Build 我的按量付费显示预算剩余 %d%%";
+"menu.cursor.personal_limit_remaining" = "Grok Build 我的按量付费额度剩余 %d%%";
 "menu.no_data" = "%@ 暂无数据";
 "menu.provider_used" = "%@ · %@：已用 %d%%";
 "menu.provider_remaining" = "%@ 剩余 %d%%";
@@ -90,7 +90,7 @@
 "小号和中号可自选指标，大号显示全部用量。" = "小号和中号可自选指标，大号显示全部用量。";
 "从控制中心快速打开最新用量。" = "从控制中心快速打开最新用量。";
 
-"Codex、Cursor、Claude 等 AI 编程工具用量一览" = "Codex、Cursor、Claude 等 AI 编程工具用量一览";
+"Codex、Grok Build、Claude 等 AI 编程工具用量一览" = "Codex、Grok Build、Claude 等 AI 编程工具用量一览";
 "第三方模型（API）" = "第三方模型（API）";
 "检查更新…" = "检查更新…";
 "自动检查更新" = "自动检查更新";

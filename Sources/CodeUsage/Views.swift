@@ -240,7 +240,7 @@ struct DashboardView: View {
 
                 Text(L10n.text(store.isSimulationMode
                     ? "订阅模拟"
-                    : "Codex、Cursor、Claude 等 AI 编程工具用量一览"))
+                    : "Codex、Grok Build、Claude 等 AI 编程工具用量一览"))
                     .font(.system(size: 9, weight: .regular))
                     .foregroundStyle(Color.secondary.opacity(0.82))
                     .lineLimit(1)
@@ -938,7 +938,7 @@ private struct ProviderCard: View {
     private var cliActionTitle: String {
         switch provider {
         case .codex: return L10n.text("在终端启动 Codex")
-        case .cursor: return L10n.text("在终端启动 Cursor CLI")
+        case .cursor: return L10n.text("在终端启动 Grok Build CLI")
         case .claude: return L10n.text("在终端启动 Claude Code")
         case .antigravity: return L10n.text("在终端启动 Antigravity CLI")
         case .kiro: return L10n.text("在终端启动 Kiro CLI")
@@ -1924,9 +1924,11 @@ enum ProviderAppLauncher {
             ]
         case .cursor:
             return [ApplicationCandidate(
-                title: "打开 Cursor IDE",
+                title: "打开 Grok Build IDE",
                 bundleIdentifiers: ["com.todesktop.230313mzl4w4u92"],
                 paths: [
+                    "/Applications/Grok Build.app",
+                    ProcessUtils.expandedHome("~/Applications/Grok Build.app"),
                     "/Applications/Cursor.app",
                     ProcessUtils.expandedHome("~/Applications/Cursor.app")
                 ]

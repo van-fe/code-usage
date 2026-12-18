@@ -147,10 +147,14 @@ struct APIAccountEditorView: View {
             formRow("总额字段") { TextField("data.total（可选）", text: $draft.limitPath).accessibilityLabel("总额字段") }
             Text("至少填写一项。用点号访问 JSON 字段，数组示例：data.0.balance。")
                 .font(.caption2).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.leading, labelWidth + 12)
             formRow("单位") { TextField("USD / CNY / Credits", text: $draft.unit).accessibilityLabel("单位") }
             formRow("倍率") { TextField("1", text: $multiplier).accessibilityLabel("倍率") }
             Text("显示值 = 接口数值 × 倍率，例如美分转美元填 0.01。")
                 .font(.caption2).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.leading, labelWidth + 12)
         }
         .textFieldStyle(.roundedBorder)
     }

@@ -8,8 +8,8 @@
 "综合额度进度" = "綜合額度進度";
 "消费与共享额度" = "消費與共享額度";
 "menu.provider_remaining_metric" = "%@ · %@剩餘 %d%%";
-"menu.cursor.reported_progress" = "Cursor · 綜合進度已用 %d%%";
-"menu.cursor.personal_spend_limit_remaining" = "Cursor · 個人消費上限剩餘 %d%%";
+"menu.cursor.reported_progress" = "Grok Build · 綜合進度已用 %d%%";
+"menu.cursor.personal_spend_limit_remaining" = "Grok Build · 個人消費上限剩餘 %d%%";
 "deadline.expiration.days" = "%d 天後到期";
 "deadline.expiration.days_hours" = "%d 天 %d 小時後到期";
 "deadline.expiration.hours" = "%d 小時後到期";
@@ -21,11 +21,11 @@
 "error.exit_status" = "%@ （狀態碼 %@）";
 "error.http" = "%@ （HTTP %@）";
 "error.with_detail" = "%@：%@";
-"menu.cursor.budget_remaining" = "Cursor 按量付費顯示預算剩餘 %d%%";
-"menu.cursor.included_remaining" = "Cursor 方案額度剩餘 %d%%";
-"menu.cursor.limit_remaining" = "Cursor 按量付費額度剩餘 %d%%";
-"menu.cursor.personal_budget_remaining" = "Cursor 我的按量付費顯示預算剩餘 %d%%";
-"menu.cursor.personal_limit_remaining" = "Cursor 我的按量付費額度剩餘 %d%%";
+"menu.cursor.budget_remaining" = "Grok Build 按量付費顯示預算剩餘 %d%%";
+"menu.cursor.included_remaining" = "Grok Build 方案額度剩餘 %d%%";
+"menu.cursor.limit_remaining" = "Grok Build 按量付費額度剩餘 %d%%";
+"menu.cursor.personal_budget_remaining" = "Grok Build 我的按量付費顯示預算剩餘 %d%%";
+"menu.cursor.personal_limit_remaining" = "Grok Build 我的按量付費額度剩餘 %d%%";
 "menu.no_data" = "%@ 暫無資料";
 "menu.provider_used" = "%@ · %@：已用 %d%%";
 "menu.provider_remaining" = "%@ 剩餘 %d%%";
@@ -89,8 +89,8 @@
 "小号和中号可自选指标，大号显示全部用量。" = "小型和中型可自選指標，大型顯示全部用量。";
 "从控制中心快速打开最新用量。" = "從控制中心快速開啟最新用量。";
 
-"CodeUsage、Cursor、Claude 等 AI 編程工具用量一覽" = "Codex、Cursor、Claude 等 AI 編程工具用量一覽";
-"Codex、Cursor、Claude 等 AI 编程工具用量一览" = "Codex、Cursor、Claude 等 AI 編程工具用量一覽";
+"CodeUsage、Grok Build、Claude 等 AI 編程工具用量一覽" = "Codex、Grok Build、Claude 等 AI 編程工具用量一覽";
+"Codex、Grok Build、Claude 等 AI 编程工具用量一览" = "Codex、Grok Build、Claude 等 AI 編程工具用量一覽";
 "订阅模拟" = "訂閱模擬";
 "所有已安装工具均已归档" = "所有已安裝工具均已封存";
 "可在下方的已归档列表中恢复显示。" = "可在下方的已封存清單中恢復顯示。";
@@ -104,7 +104,7 @@
 "未检测到安装" = "未偵測到安裝";
 "取消归档" = "取消封存";
 "未检测到支持的工具" = "未偵測到支援的工具";
-"请先安装 Codex、Cursor、Claude Code、Kiro 或 Qoder，\n安装完成后重新检测。" = "請先安裝 Codex、Cursor、Claude Code、Kiro 或 Qoder，\n安裝完成後重新偵測。";
+"请先安装 Codex、Grok Build、Claude Code、Kiro 或 Qoder，\n安装完成后重新检测。" = "請先安裝 Codex、Grok Build、Claude Code、Kiro 或 Qoder，\n安裝完成後重新偵測。";
 "重新检测" = "重新偵測";
 "重置当前模拟数据" = "重置目前模擬資料";
 "刷新所有工具的用量" = "更新所有工具的用量";
@@ -190,13 +190,13 @@
 "打开 CodeUsage" = "開啟 CodeUsage";
 
 "在终端启动 Codex" = "在終端機啟動 Codex";
-"在终端启动 Cursor CLI" = "在終端機啟動 Cursor CLI";
+"在终端启动 Grok Build CLI" = "在終端機啟動 Grok Build CLI";
 "在终端启动 Claude Code" = "在終端機啟動 Claude Code";
 "在终端启动 Kiro CLI" = "在終端機啟動 Kiro CLI";
 "在终端启动 Qoder CLI" = "在終端機啟動 Qoder CLI";
 "打开 Codex 桌面端" = "開啟 Codex 桌面版";
 "打开 ChatGPT 桌面端" = "開啟 ChatGPT 桌面版";
-"打开 Cursor IDE" = "開啟 Cursor IDE";
+"打开 Grok Build IDE" = "開啟 Grok Build IDE";
 "打开 Claude 桌面端" = "開啟 Claude 桌面版";
 "打开 Kiro IDE" = "開啟 Kiro IDE";
 "打开 Qoder IDE" = "開啟 Qoder IDE";

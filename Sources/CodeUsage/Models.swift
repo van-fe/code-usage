@@ -64,7 +64,7 @@ enum ProviderKind: String, CaseIterable, Identifiable, Hashable, Sendable {
     var title: String {
         switch self {
         case .codex: return "Codex"
-        case .cursor: return "Cursor"
+        case .cursor: return "Grok Build"
         case .claude: return "Claude Code"
         case .antigravity: return "Antigravity"
         case .kiro: return "Kiro"
@@ -136,7 +136,9 @@ enum ProviderInstallation {
                 "/usr/local/bin/codex"
             ], named: "codex")
         case .cursor:
-            return FileManager.default.fileExists(atPath: "/Applications/Cursor.app") ||
+            return FileManager.default.fileExists(atPath: "/Applications/Grok Build.app") ||
+                FileManager.default.fileExists(atPath: expandedHome("~/Applications/Grok Build.app")) ||
+                FileManager.default.fileExists(atPath: "/Applications/Cursor.app") ||
                 FileManager.default.fileExists(atPath: expandedHome(
                     "~/Library/Application Support/Cursor/User/globalStorage/state.vscdb"
                 ))

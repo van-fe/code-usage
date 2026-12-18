@@ -6,11 +6,11 @@ English | [简体中文](README.zh-CN.md)
   <img src="Assets/AppIcon-1024.png" width="112" alt="CodeUsage app icon">
 </p>
 
-CodeUsage is a lightweight, native macOS menu bar app for Codex, Cursor, Claude Code, Antigravity (agy), Kiro, Qoder, Devin, and DeepSeek clients, plus configurable DeepSeek, OpenAI, OpenRouter, and custom API accounts.
+CodeUsage is a lightweight, native macOS menu bar app for Codex, Grok Build, Claude Code, Antigravity (agy), Kiro, Qoder, Devin, and DeepSeek clients, plus configurable DeepSeek, OpenAI, OpenRouter, and custom API accounts.
 
 [Download](https://github.com/van-fe/code-usage/releases/latest) · [Menu bar](#customize-the-menu-bar) · [Holidays](#set-holidays-and-make-up-days) · [Release notes](https://github.com/van-fe/code-usage/releases)
 
-> CodeUsage is an unofficial third-party tool and is not affiliated with or endorsed by OpenAI, Cursor, Anthropic, AWS, Kiro, Qoder, Cognition, or DeepSeek. All names and marks belong to their respective owners.
+> CodeUsage is an unofficial third-party tool and is not affiliated with or endorsed by OpenAI, Grok Build, Anthropic, AWS, Kiro, Qoder, Cognition, or DeepSeek. All names and marks belong to their respective owners.
 
 ## Screenshots
 
@@ -22,8 +22,8 @@ The screenshots below use illustrative usage figures and spending amounts.
     <th>Team spending breakdown</th>
   </tr>
   <tr>
-    <td><img src="Assets/Screenshots/individual-plan-en.png" width="340" alt="CodeUsage personal plan panel showing Codex, Cursor, and Claude Code quotas, reset times, and spending"></td>
-    <td><img src="Assets/Screenshots/team-spending-en.png" width="340" alt="CodeUsage team panel showing personal Cursor spending separately from the team total, alongside Claude Code and Kiro usage"></td>
+    <td><img src="Assets/Screenshots/individual-plan-en.png" width="340" alt="CodeUsage personal plan panel showing Codex, Grok Build, and Claude Code quotas, reset times, and spending"></td>
+    <td><img src="Assets/Screenshots/team-spending-en.png" width="340" alt="CodeUsage team panel showing personal Grok Build spending separately from the team total, alongside Claude Code and Kiro usage"></td>
   </tr>
 </table>
 
@@ -72,7 +72,7 @@ By default, CodeUsage checks every six hours, downloads and verifies updates in 
 | Tool | Data shown | Local requirement |
 | --- | --- | --- |
 | Codex | Server-provided 5-hour, 7-day, monthly, and other plan windows, plus available extra Credits | Install and sign in to Codex CLI, Codex App, or ChatGPT App with Codex |
-| Cursor | Personal plan allowance or reported progress and personal spending; team or organization totals when available | Install and sign in to Cursor |
+| Grok Build | Personal plan allowance or reported progress and personal spending; team or organization totals when available | Install and sign in to Grok Build |
 | Claude Code | The current Claude account's shared 5-hour and 7-day subscription quotas | Install and sign in to Claude Code CLI |
 | Antigravity (agy) | Per-model-group 5-hour and weekly remaining quota and reset times | Install and sign in to agy; the helper bundled in Gemini App is also supported |
 | Kiro | Monthly plan Credits and purchased Add-ons when supported by the sign-in method and returned by the API | Install and sign in to Kiro IDE or Kiro CLI |
@@ -93,7 +93,7 @@ The panel shows detected clients and manually added API accounts. Use the upper-
 | Tool | Displayed metrics |
 | --- | --- |
 | Codex Business / Enterprise | Plan windows, personal limits, and workspace Credits |
-| Cursor Team / Enterprise | Personal allowance, personal spending, team totals, and shared pools |
+| Grok Build Team / Enterprise | Personal allowance, personal spending, team totals, and shared pools |
 | Claude Code Team / Enterprise | Current member’s 5-hour and 7-day quotas |
 | Kiro Enterprise | Current member’s monthly plan Credits |
 | Qoder Team / Enterprise | Plan Credits, Add-ons, and shared organization Credits |
@@ -101,11 +101,11 @@ The panel shows detected clients and manually added API accounts. Use the upper-
 
 ## Usage Semantics
 
-### Cursor
+### Grok Build
 
-Cursor shows plan allowances, personal spending, and shared team usage. Older billing modes show overall, Auto, and third-party model progress; newer Team billing shows the personal base allowance and third-party model progress.
+Grok Build shows plan allowances, personal spending, and shared team usage. Older billing modes show overall, Auto, and third-party model progress; newer Team billing shows the personal base allowance and third-party model progress.
 
-Set a display budget in CodeUsage to track personal spending. The menu bar shows the plan allowance first, then any on-demand limit reported by Cursor.
+Set a display budget in CodeUsage to track personal spending. The menu bar shows the plan allowance first, then any on-demand limit reported by Grok Build.
 
 ### Codex
 
@@ -202,7 +202,7 @@ Official builds use Apple Developer ID signing and Apple notarization. Download 
 | Tool | Local data source |
 | --- | --- |
 | Codex | `codex app-server`, using `account/rateLimits/read` |
-| Cursor | Client state database and `Cursor Safe Storage` in Keychain |
+| Grok Build | Client state database and `Cursor Safe Storage` in Keychain |
 | Claude Code | OAuth sign-in state saved by Claude Code |
 | Antigravity (agy) | Read-only quota RPC in a temporary local agy process; authentication handled by agy |
 | Kiro | IDE or CLI sign-in records |
@@ -211,11 +211,11 @@ Official builds use Apple Developer ID signing and Apple notarization. Download 
 | DeepSeek Harness | `~/.dsh/.credentials.yaml` or `$DSH_HOME/.credentials.yaml` |
 | API accounts | CodeUsage’s shared Keychain item |
 
-Usage requests go to the corresponding service or the account’s configured endpoint. Cursor credentials are decrypted locally, and sign-in tokens are cached in app memory.
+Usage requests go to the corresponding service or the account’s configured endpoint. Grok Build credentials are decrypted locally, and sign-in tokens are cached in app memory.
 
 Widgets read a local App Group usage snapshot. Optional iCloud sync sends provider names, plans, usage, amounts, refresh times, the selected calendar, custom calendar names and schedules, and per-model days-off settings to the user’s private CloudKit database.
 
-Authorize API key access from the footer or an account’s menu. For Cursor and Claude, use the menu on the corresponding card.
+Authorize API key access from the footer or an account’s menu. For Grok Build and Claude, use the menu on the corresponding card.
 
 ## Build from Source
 

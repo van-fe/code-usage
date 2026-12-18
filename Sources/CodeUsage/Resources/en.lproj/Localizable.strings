@@ -8,8 +8,8 @@
 "综合额度进度" = "Overall allowance progress";
 "消费与共享额度" = "Spending and shared allowance";
 "menu.provider_remaining_metric" = "%@ · %@ remaining %d%%";
-"menu.cursor.reported_progress" = "Cursor · overall progress %d%% used";
-"menu.cursor.personal_spend_limit_remaining" = "Cursor · personal spend limit %d%% remaining";
+"menu.cursor.reported_progress" = "Grok Build · overall progress %d%% used";
+"menu.cursor.personal_spend_limit_remaining" = "Grok Build · personal spend limit %d%% remaining";
 "deadline.expiration.days" = "Expires in %d days";
 "deadline.expiration.days_hours" = "Expires in %d d %d h";
 "deadline.expiration.hours" = "Expires in %d hours";
@@ -21,11 +21,11 @@
 "error.exit_status" = "%@ (exit status %@)";
 "error.http" = "%@ (HTTP %@)";
 "error.with_detail" = "%@: %@";
-"menu.cursor.budget_remaining" = "Cursor on-demand display budget: %d%% remaining";
-"menu.cursor.included_remaining" = "Cursor plan allowance: %d%% remaining";
-"menu.cursor.limit_remaining" = "Cursor on-demand limit: %d%% remaining";
-"menu.cursor.personal_budget_remaining" = "My Cursor on-demand display budget: %d%% remaining";
-"menu.cursor.personal_limit_remaining" = "My Cursor on-demand limit: %d%% remaining";
+"menu.cursor.budget_remaining" = "Grok Build on-demand display budget: %d%% remaining";
+"menu.cursor.included_remaining" = "Grok Build plan allowance: %d%% remaining";
+"menu.cursor.limit_remaining" = "Grok Build on-demand limit: %d%% remaining";
+"menu.cursor.personal_budget_remaining" = "My Grok Build on-demand display budget: %d%% remaining";
+"menu.cursor.personal_limit_remaining" = "My Grok Build on-demand limit: %d%% remaining";
 "menu.no_data" = "%@: no data";
 "menu.provider_used" = "%@ · %@: %d%% used";
 "menu.provider_remaining" = "%@: %d%% remaining";
@@ -89,7 +89,7 @@
 "小号和中号可自选指标，大号显示全部用量。" = "Choose metrics in small and medium widgets; large widgets show all usage.";
 "从控制中心快速打开最新用量。" = "Open the latest usage from Control Center.";
 
-"Codex、Cursor、Claude 等 AI 编程工具用量一览" = "Codex, Cursor, Claude & more — usage";
+"Codex、Grok Build、Claude 等 AI 编程工具用量一览" = "Codex, Grok Build, Claude & more — usage";
 "订阅模拟" = "Subscription simulation";
 "所有已安装工具均已归档" = "All installed tools are archived";
 "可在下方的已归档列表中恢复显示。" = "Restore them from the archived list below.";
@@ -103,7 +103,7 @@
 "未检测到安装" = "Not detected";
 "取消归档" = "Unarchive";
 "未检测到支持的工具" = "No supported tools detected";
-"请先安装 Codex、Cursor、Claude Code、Kiro 或 Qoder，\n安装完成后重新检测。" = "Install Codex, Cursor, Claude Code, Kiro, or Qoder first,\nthen detect again.";
+"请先安装 Codex、Grok Build、Claude Code、Kiro 或 Qoder，\n安装完成后重新检测。" = "Install Codex, Grok Build, Claude Code, Kiro, or Qoder first,\nthen detect again.";
 "重新检测" = "Detect Again";
 "重置当前模拟数据" = "Reset current sample data";
 "刷新所有工具的用量" = "Refresh usage for all tools";
@@ -204,13 +204,13 @@
 "当前 iCloud 账号不可用。" = "The current iCloud account is unavailable.";
 
 "在终端启动 Codex" = "Launch Codex in Terminal";
-"在终端启动 Cursor CLI" = "Launch Cursor CLI in Terminal";
+"在终端启动 Grok Build CLI" = "Launch Grok Build CLI in Terminal";
 "在终端启动 Claude Code" = "Launch Claude Code in Terminal";
 "在终端启动 Kiro CLI" = "Launch Kiro CLI in Terminal";
 "在终端启动 Qoder CLI" = "Launch Qoder CLI in Terminal";
 "打开 Codex 桌面端" = "Open Codex Desktop";
 "打开 ChatGPT 桌面端" = "Open ChatGPT Desktop";
-"打开 Cursor IDE" = "Open Cursor IDE";
+"打开 Grok Build IDE" = "Open Grok Build IDE";
 "打开 Claude 桌面端" = "Open Claude Desktop";
 "打开 Kiro IDE" = "Open Kiro IDE";
 "打开 Qoder IDE" = "Open Qoder IDE";
@@ -222,12 +222,12 @@
 "Codex 响应格式不正确" = "The Codex response format is invalid";
 "Codex 当前登录方式不提供订阅额度" = "The current Codex sign-in method does not provide subscription limits";
 "Codex 未返回额度窗口" = "Codex returned no allowance window";
-"Cursor 尚未登录" = "Cursor is not signed in";
-"Cursor 登录已过期，请打开 Cursor 重新登录" = "Your Cursor session has expired. Open Cursor and sign in again";
-"未找到 Cursor，请先安装并登录 Cursor" = "Cursor was not found. Install and sign in to Cursor first";
-"Cursor 返回了无效响应" = "Cursor returned an invalid response";
-"Cursor 未返回有效订阅用量" = "Cursor returned no valid subscription usage";
-"Cursor 用量响应格式已变化" = "The Cursor usage response format has changed";
+"Grok Build 尚未登录" = "Grok Build is not signed in";
+"Grok Build 登录已过期，请打开 Grok Build 重新登录" = "Your Grok Build session has expired. Open Grok Build and sign in again";
+"未找到 Grok Build，请先安装并登录 Grok Build" = "Grok Build was not found. Install and sign in to Grok Build first";
+"Grok Build 返回了无效响应" = "Grok Build returned an invalid response";
+"Grok Build 未返回有效订阅用量" = "Grok Build returned no valid subscription usage";
+"Grok Build 用量响应格式已变化" = "The Grok Build usage response format has changed";
 "Claude Code 尚未登录" = "Claude Code is not signed in";
 "Claude Code 尚未登录，请运行 claude 完成登录" = "Claude Code is not signed in. Run claude to sign in";
 "Claude Code 登录已过期，请运行 claude 重新登录" = "Your Claude Code session has expired. Run claude to sign in again";

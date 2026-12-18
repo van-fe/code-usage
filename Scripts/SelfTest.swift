@@ -7,6 +7,7 @@ import Security
 @main
 struct SelfTest {
     static func main() async throws {
+        precondition(ProviderKind.cursor.id == "cursor" && ProviderKind.cursor.title == "Grok Build")
         if ProcessInfo.processInfo.arguments.contains("--live-antigravity") {
             let snapshot = try await AntigravityProvider().fetch()
             print("Antigravity live: " + snapshot.metrics.map { "\($0.id)=\(String(format: "%.2f", $0.remainingPercent))% remaining" }.joined(separator: ", "))
@@ -1088,7 +1089,7 @@ struct SelfTest {
                 ),
                 SharedUsageProvider(
                     id: "cursor",
-                    title: "Cursor",
+                    title: "Grok Build",
                     planName: nil,
                     metricTitle: "套餐内用量",
                     remainingPercent: 38,

@@ -837,7 +837,7 @@ private extension SharedUsageSnapshot {
             ),
             SharedUsageProvider(
                 id: "cursor",
-                title: "Cursor",
+                title: "Grok Build",
                 planName: "Pro",
                 metricTitle: "套餐内用量",
                 remainingPercent: 42,
